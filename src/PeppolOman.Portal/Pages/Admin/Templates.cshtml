@@ -1,0 +1,23 @@
+@page
+@model PeppolOman.Portal.Pages.Admin.TemplatesModel
+@{ ViewData["Title"] = "Email templates"; var t = Model.Current; }
+<div class="page-head"><div><h1>Email templates</h1><p class="sub">Edit the notifications sent at each step. Use placeholders like {{ApplicationNumber}}.</p></div></div>
+<div class="row g-3">
+    <div class="col-lg-3"><div class="card-x"><div class="bd p-2"><div class="list-group list-group-flush">
+        @foreach (var x in Model.Items) { <a href="?Id=@x.Id" class="list-group-item list-group-item-action d-flex justify-content-between @(x.Id == t?.Id ? "active" : "")"><span>@x.Name</span>@if (!x.IsEnabled) { <span class="badge text-bg-secondary">off</span> }</a> }
+    </div></div></div></div>
+    @if (t != null)
+    {
+        <div class="col-lg-9"><div class="card-x"><form method="post"><input type="hidden" name="id" value="@t.Id" />
+            <div class="hd"><h2>@t.Name</h2><span class="mono small">@t.Key</span></div>
+            <div class="bd">
+                <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="isEnabled" value="true" id="en" checked="@t.IsEnabled" /><label class="form-check-label" for="en">Enabled</label></div>
+                <div class="mb-3"><label class="form-label">Subject</label><input name="subject" value="@t.Subject" class="form-control" /></div>
+                <div class="mb-3"><label class="form-label">Body (HTML)</label><textarea name="body" rows="12" class="form-control mono">@t.Body</textarea></div>
+                <div class="mb-3"><label class="form-label">Additional recipients</label><input name="additionalRecipients" value="@t.AdditionalRecipients" class="form-control" placeholder="ops@example.om; manager@example.om" /><div class="help">Notification list: these addresses also receive every email from this template.</div></div>
+                <div class="small text-muted-x">Placeholders: @foreach (var p in PeppolOman.Portal.Pages.Admin.TemplatesModel.Placeholders) { <code class="me-1">{{@p}}</code> }</div>
+            </div>
+            <div class="wizard-actions"><span></span><button class="btn btn-primary">Save template</button></div>
+        </form></div></div>
+    }
+</div>

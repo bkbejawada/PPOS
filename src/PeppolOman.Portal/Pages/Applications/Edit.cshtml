@@ -1,0 +1,265 @@
+@page
+@model PeppolOman.Portal.Pages.Applications.EditModel
+@{
+    ViewData["Title"] = Model.App == null ? "New application" : $"{Model.App.ApplicationNumber} · Step {Model.Step}";
+    SelectList S(string cat) => new SelectList(Model.L(cat));
+}
+@if (Model.App == null)
+{
+    <div class="page-head"><div><div class="crumbs"><a href="/Applications">Dashboard</a> / New application</div><h1>Start a new onboarding application</h1>
+        <p class="sub">It takes about 15 minutes. Your progress is saved at every step, so you can stop and continue later.</p></div></div>
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="card-x"><div class="hd"><h2>What you'll need</h2></div><div class="bd">
+                <ul class="mb-0">
+                    <li>Commercial Registration (CR) number, expiry date and certificate</li>
+                    <li>VAT number and VAT certificate (if VAT registered)</li>
+                    <li>Signed participant registration form (PDF or DOCX)</li>
+                    <li>Your Peppol participant identifier and scheme, if already assigned</li>
+                    <li>Details of your ERP system and e-invoicing readiness</li>
+                </ul>
+            </div></div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card-x"><div class="bd">
+                <form method="post" asp-page-handler="Create">
+                    @if (Model.HasPrevious)
+                    {
+                        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="copyPrevious" value="true" id="cp" checked /><label class="form-check-label" for="cp">Pre-fill from my organisation's previous application</label></div>
+                    }
+                    <button class="btn btn-primary w-100 py-2" type="submit"><svg class="ic"><use href="#i-plus" /></svg> Create application</button>
+                </form>
+            </div></div>
+        </div>
+    </div>
+    return;
+}
+@{
+    var a = Model.App;
+    var done = Model.Completion.Count(c => c.Value && c.Key != 7);
+    var pct = (int)Math.Round(done * 100.0 / 6);
+}
+<div class="page-head">
+    <div><div class="crumbs"><a href="/Applications">Dashboard</a> / @a.ApplicationNumber</div>
+        <h1>@(a.LegalEntityName ?? "Onboarding application")</h1>
+        <p class="sub">@a.ApplicationNumber · <partial name="_Status" model="a.Status" /> · Last saved @a.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</p></div>
+</div>
+
+@if (Model.LatestClarification != null)
+{
+    <div class="alert alert-warning d-flex gap-2"><svg class="ic mt-1"><use href="#i-alert" /></svg><div><b>Clarification requested by @Model.LatestClarification.Author?.FullName on @Model.LatestClarification.CreatedAt.ToLocalTime().ToString("dd MMM yyyy"):</b><div style="white-space:pre-wrap">@Model.LatestClarification.Body</div><div class="small mt-1">Update the relevant steps, then resubmit from <a href="?id=@a.Id&step=7">Review &amp; submit</a>.</div></div></div>
+}
+@foreach (var w in Model.Warnings) { <div class="alert alert-warning py-2">@w</div> }
+
+<div class="wizard">
+    <aside class="card-x">
+        <div class="progress-ring"><div class="d-flex justify-content-between small mb-1"><span class="fw-semibold">Completion</span><span>@pct%</span></div><div class="progress"><div class="progress-bar" style="width:@pct%"></div></div></div>
+        <ol class="steps">
+            @foreach (var (no, title, hint) in WizardSteps.All)
+            {
+                var cls = (no == Model.Step ? "active " : "") + (Model.Completion.GetValueOrDefault(no) && no != 7 ? "done" : "");
+                <li class="@cls"><a href="?id=@a.Id&step=@no"><span class="dot">@(Model.Completion.GetValueOrDefault(no) && no != 7 ? "✓" : no.ToString())</span><span><span class="t d-block">@title</span><span class="h">@hint</span></span></a></li>
+            }
+        </ol>
+    </aside>
+
+    <section class="card-x">
+        <form method="post" enctype="multipart/form-data" novalidate data-dirty-check>
+            <input type="hidden" name="id" value="@a.Id" />
+            <input type="hidden" name="step" value="@Model.Step" />
+            <div class="hd"><h2>Step @Model.Step of 7 · @WizardSteps.All[Model.Step - 1].Title</h2><span class="small text-muted-x">Fields marked * are required</span></div>
+            <div class="bd">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+                @if (Model.Step == 1)
+                {
+                    <fieldset class="fieldset"><legend>Company information</legend>
+                        <div class="row g-3">
+                            <div class="col-md-8"><label asp-for="Form.LegalEntityName" class="form-label req">Legal entity name</label><input asp-for="Form.LegalEntityName" class="form-control" /><span asp-validation-for="Form.LegalEntityName" class="text-danger small"></span><div class="help">Exactly as shown on your CR certificate.</div></div>
+                            <div class="col-md-4"><label asp-for="Form.CompanyType" class="form-label req">Company type</label><select asp-for="Form.CompanyType" asp-items='S("CompanyType")' class="form-select"><option value="">Select…</option></select><span asp-validation-for="Form.CompanyType" class="text-danger small"></span></div>
+                            <div class="col-md-6"><label asp-for="Form.CrNumber" class="form-label req">Commercial registration number</label><input asp-for="Form.CrNumber" class="form-control" inputmode="numeric" /><span asp-validation-for="Form.CrNumber" class="text-danger small"></span></div>
+                            <div class="col-md-6"><label asp-for="Form.CrExpiryDate" class="form-label req">CR expiry date</label><span class="tip" title="Must be a future date. Renew your CR before applying if it has expired.">?</span><input asp-for="Form.CrExpiryDate" type="date" class="form-control" /><span asp-validation-for="Form.CrExpiryDate" class="text-danger small"></span></div>
+                            <div class="col-md-6"><label asp-for="Form.IndustrySector" class="form-label req">Industry sector</label><select asp-for="Form.IndustrySector" asp-items='S("IndustrySector")' class="form-select"><option value="">Select…</option></select><span asp-validation-for="Form.IndustrySector" class="text-danger small"></span></div>
+                            <div class="col-md-6"><label asp-for="Form.NumberOfEmployees" class="form-label">Number of employees</label><input asp-for="Form.NumberOfEmployees" type="number" min="0" class="form-control" /><span asp-validation-for="Form.NumberOfEmployees" class="text-danger small"></span></div>
+                            <div class="col-md-6"><label asp-for="Form.BusinessActivity" class="form-label req">Business activity</label><input asp-for="Form.BusinessActivity" class="form-control" placeholder="e.g. Wholesale of building materials" /><span asp-validation-for="Form.BusinessActivity" class="text-danger small"></span></div>
+                            <div class="col-md-6"><label asp-for="Form.Website" class="form-label">Website</label><input asp-for="Form.Website" class="form-control" placeholder="https://" /><span asp-validation-for="Form.Website" class="text-danger small"></span></div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="fieldset"><legend>Registered address</legend>
+                        <div class="row g-3">
+                            <div class="col-12"><label asp-for="Form.RegisteredAddress" class="form-label req">Registered address</label><textarea asp-for="Form.RegisteredAddress" rows="2" class="form-control"></textarea><span asp-validation-for="Form.RegisteredAddress" class="text-danger small"></span></div>
+                            <div class="col-md-3"><label asp-for="Form.Governorate" class="form-label req">Governorate</label><select asp-for="Form.Governorate" asp-items='S("Governorate")' class="form-select"><option value="">Select…</option></select><span asp-validation-for="Form.Governorate" class="text-danger small"></span></div>
+                            <div class="col-md-3"><label asp-for="Form.City" class="form-label req">City</label><input asp-for="Form.City" class="form-control" /><span asp-validation-for="Form.City" class="text-danger small"></span></div>
+                            <div class="col-md-3"><label asp-for="Form.PostalCode" class="form-label">Postal code</label><input asp-for="Form.PostalCode" class="form-control" inputmode="numeric" maxlength="3" /><span asp-validation-for="Form.PostalCode" class="text-danger small"></span></div>
+                            <div class="col-md-3"><label asp-for="Form.Country" class="form-label req">Country</label><select asp-for="Form.Country" asp-items='S("Country")' class="form-select"><option value="">Select…</option></select><span asp-validation-for="Form.Country" class="text-danger small"></span></div>
+                        </div>
+                    </fieldset>
+                }
+                else if (Model.Step == 2)
+                {
+                    <fieldset class="fieldset"><legend>VAT registration</legend>
+                        <label class="form-label req">Is the company VAT registered?</label>
+                        <div class="mb-1">
+                            <label class="chip-check"><input type="radio" name="Form.VatRegistered" value="true" class="form-check-input" @(Model.Form.VatRegistered == true ? "checked" : "") /> Yes</label>
+                            <label class="chip-check"><input type="radio" name="Form.VatRegistered" value="false" class="form-check-input" @(Model.Form.VatRegistered == false ? "checked" : "") /> No</label>
+                        </div>
+                        <span asp-validation-for="Form.VatRegistered" class="text-danger small d-block"></span>
+                        <div class="reveal" data-show-when="Form.VatRegistered=true">
+                            <div class="row g-3">
+                                <div class="col-md-6"><label asp-for="Form.VatNumber" class="form-label req">VAT number</label><span class="tip" title="Your Oman Tax Authority VAT registration number, e.g. OM1100012345.">?</span><input asp-for="Form.VatNumber" class="form-control text-uppercase" placeholder="OM" /><span asp-validation-for="Form.VatNumber" class="text-danger small"></span><div class="help">You'll need to upload the VAT certificate in step 6.</div></div>
+                                <div class="col-12"><div class="form-check"><input asp-for="Form.VatGroupMember" class="form-check-input" /><label asp-for="Form.VatGroupMember" class="form-check-label">The company is a member of a VAT group</label></div><span asp-validation-for="Form.VatGroupMember" class="text-danger small"></span></div>
+                            </div>
+                            <div class="reveal row g-3" data-show-when="Form.VatGroupMember:checked">
+                                <div class="col-md-6"><label asp-for="Form.VatGroupNumber" class="form-label req">VAT group number</label><input asp-for="Form.VatGroupNumber" class="form-control" /><span asp-validation-for="Form.VatGroupNumber" class="text-danger small"></span></div>
+                                <div class="col-md-6"><label asp-for="Form.VatGroupName" class="form-label req">VAT group name</label><input asp-for="Form.VatGroupName" class="form-control" /><span asp-validation-for="Form.VatGroupName" class="text-danger small"></span></div>
+                            </div>
+                        </div>
+                    </fieldset>
+                }
+                else if (Model.Step == 3)
+                {
+                    <fieldset class="fieldset"><legend>Primary business contact</legend>
+                        <div class="row g-3">
+                            <div class="col-md-6"><label asp-for="Form.PrimaryContactName" class="form-label req">Full name</label><input asp-for="Form.PrimaryContactName" class="form-control" /><span asp-validation-for="Form.PrimaryContactName" class="text-danger small"></span></div>
+                            <div class="col-md-6"><label asp-for="Form.PrimaryContactDesignation" class="form-label req">Designation</label><input asp-for="Form.PrimaryContactDesignation" class="form-control" /><span asp-validation-for="Form.PrimaryContactDesignation" class="text-danger small"></span></div>
+                            <div class="col-md-4"><label asp-for="Form.PrimaryContactEmail" class="form-label req">Email address</label><input asp-for="Form.PrimaryContactEmail" type="email" class="form-control" /><span asp-validation-for="Form.PrimaryContactEmail" class="text-danger small"></span></div>
+                            <div class="col-md-4"><label asp-for="Form.PrimaryContactMobile" class="form-label req">Mobile number</label><input asp-for="Form.PrimaryContactMobile" class="form-control" placeholder="+968" /><span asp-validation-for="Form.PrimaryContactMobile" class="text-danger small"></span></div>
+                            <div class="col-md-4"><label asp-for="Form.PrimaryContactPhone" class="form-label">Telephone number</label><input asp-for="Form.PrimaryContactPhone" class="form-control" /><span asp-validation-for="Form.PrimaryContactPhone" class="text-danger small"></span></div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="fieldset"><legend>Technical contact <span class="small fw-normal text-muted-x">(optional)</span></legend>
+                        <div class="row g-3">
+                            <div class="col-md-4"><label asp-for="Form.TechnicalContactName" class="form-label">Name</label><input asp-for="Form.TechnicalContactName" class="form-control" /></div>
+                            <div class="col-md-4"><label asp-for="Form.TechnicalContactEmail" class="form-label">Email</label><input asp-for="Form.TechnicalContactEmail" type="email" class="form-control" /><span asp-validation-for="Form.TechnicalContactEmail" class="text-danger small"></span></div>
+                            <div class="col-md-4"><label asp-for="Form.TechnicalContactMobile" class="form-label">Mobile number</label><input asp-for="Form.TechnicalContactMobile" class="form-control" /><span asp-validation-for="Form.TechnicalContactMobile" class="text-danger small"></span></div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="fieldset"><legend>Peppol service partner <span class="small fw-normal text-muted-x">(optional)</span></legend>
+                        <div class="help mb-2">The service provider helping you connect to Peppol, if any.</div>
+                        <div class="row g-3">
+                            <div class="col-md-6"><label asp-for="Form.PartnerCompanyName" class="form-label">Partner company name</label><input asp-for="Form.PartnerCompanyName" class="form-control" /></div>
+                            <div class="col-md-6"><label asp-for="Form.PartnerContactName" class="form-label">Partner contact name</label><input asp-for="Form.PartnerContactName" class="form-control" /></div>
+                            <div class="col-md-6"><label asp-for="Form.PartnerEmail" class="form-label">Partner email address</label><input asp-for="Form.PartnerEmail" type="email" class="form-control" /><span asp-validation-for="Form.PartnerEmail" class="text-danger small"></span></div>
+                            <div class="col-md-6"><label asp-for="Form.PartnerPhone" class="form-label">Partner contact number</label><input asp-for="Form.PartnerPhone" class="form-control" /><span asp-validation-for="Form.PartnerPhone" class="text-danger small"></span></div>
+                        </div>
+                    </fieldset>
+                }
+                else if (Model.Step == 4)
+                {
+                    <fieldset class="fieldset"><legend>Peppol participant</legend>
+                        <div class="row g-3">
+                            <div class="col-md-4"><label asp-for="Form.ParticipantIdScheme" class="form-label req">Identifier scheme</label><span class="tip" title="ISO 6523 ICD code of your identifier. 0088 = GS1 GLN, 9908 = Norway org. number, 0210 = Italian tax code. Choose Other if your scheme is not listed.">?</span><select asp-for="Form.ParticipantIdScheme" asp-items='S("IdentifierScheme")' class="form-select"><option value="">Select…</option></select><span asp-validation-for="Form.ParticipantIdScheme" class="text-danger small"></span></div>
+                            <div class="col-md-8"><label asp-for="Form.ParticipantIdentifier" class="form-label req">Participant identifier</label><input asp-for="Form.ParticipantIdentifier" class="form-control" /><span asp-validation-for="Form.ParticipantIdentifier" class="text-danger small"></span><div class="help">We check the format and make sure it isn't already registered.</div></div>
+                            <div class="col-md-4"><label asp-for="Form.PeppolRole" class="form-label req">Peppol role</label><select asp-for="Form.PeppolRole" asp-items='S("PeppolRole")' class="form-select"><option value="">Select…</option></select><span asp-validation-for="Form.PeppolRole" class="text-danger small"></span></div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="fieldset"><legend>Existing providers <span class="small fw-normal text-muted-x">(if any)</span></legend>
+                        <div class="row g-3">
+                            <div class="col-md-4"><label asp-for="Form.CurrentAccessPointProvider" class="form-label">Access point provider</label><input asp-for="Form.CurrentAccessPointProvider" class="form-control" /></div>
+                            <div class="col-md-4"><label asp-for="Form.CurrentSmpProvider" class="form-label">SMP provider</label><input asp-for="Form.CurrentSmpProvider" class="form-control" /></div>
+                            <div class="col-md-4"><label asp-for="Form.CurrentEInvoicingProvider" class="form-label">E-invoicing provider</label><input asp-for="Form.CurrentEInvoicingProvider" class="form-control" /></div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="fieldset"><legend>ERP system</legend>
+                        <div class="row g-3">
+                            <div class="col-md-4"><label asp-for="Form.ErpSystemName" class="form-label">ERP system</label><select asp-for="Form.ErpSystemName" asp-items='S("ErpSystem")' class="form-select"><option value="">Select…</option></select></div>
+                            <div class="col-md-4"><label asp-for="Form.ErpVendor" class="form-label">ERP vendor / implementer</label><input asp-for="Form.ErpVendor" class="form-control" /></div>
+                            <div class="col-md-4"><label asp-for="Form.ErpVersion" class="form-label">ERP version</label><input asp-for="Form.ErpVersion" class="form-control" /></div>
+                        </div>
+                    </fieldset>
+                }
+                else if (Model.Step == 5)
+                {
+                    <fieldset class="fieldset"><legend>E-invoicing readiness</legend>
+                        <div class="row g-3">
+                            <div class="col-md-6"><label asp-for="Form.ReadinessStatus" class="form-label req">Readiness status</label><select asp-for="Form.ReadinessStatus" asp-items='S("ReadinessStatus")' class="form-select"><option value="">Select…</option></select><span asp-validation-for="Form.ReadinessStatus" class="text-danger small"></span></div>
+                            <div class="col-md-6"><label asp-for="Form.ProductionEnvironmentAvailable" class="form-label">Production environment available</label><select asp-for="Form.ProductionEnvironmentAvailable" asp-items='S("ProductionEnvironment")' class="form-select"><option value="">Select…</option></select><span asp-validation-for="Form.ProductionEnvironmentAvailable" class="text-danger small"></span><div class="help">Required when ready for production, and must be Yes if you are already live.</div></div>
+                            <div class="col-12"><div class="form-check"><input asp-for="Form.ReadyForProductionOnboarding" class="form-check-input" /><label asp-for="Form.ReadyForProductionOnboarding" class="form-check-label">We are ready for production onboarding</label></div></div>
+                            <div class="col-md-6 reveal" data-show-when="Form.ReadyForProductionOnboarding:checked"><label asp-for="Form.TargetGoLiveDate" class="form-label req">Target go-live date</label><input asp-for="Form.TargetGoLiveDate" type="date" class="form-control" min="@DateTime.UtcNow.ToString("yyyy-MM-dd")" /><span asp-validation-for="Form.TargetGoLiveDate" class="text-danger small"></span></div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="fieldset"><legend>Peppol document scope</legend>
+                        <p class="help mt-0">Select every transaction document type you will exchange. At least one is required.</p>
+                        <div class="small fw-semibold mb-1">Core scope</div>
+                        <div>@foreach (var o in ScopeOptions.Core) { <label class="chip-check"><input type="checkbox" class="form-check-input" name="Form.DocumentScope" value="@o" @(Model.Form.DocumentScope.Contains(o) ? "checked" : "") /> @o</label> }</div>
+                        <div class="small fw-semibold mb-1 mt-2">Future scope</div>
+                        <div>@foreach (var o in ScopeOptions.Future) { <label class="chip-check"><input type="checkbox" class="form-check-input" name="Form.DocumentScope" value="@o" @(Model.Form.DocumentScope.Contains(o) ? "checked" : "") /> @o</label> }</div>
+                        <span asp-validation-for="Form.DocumentScope" class="text-danger small d-block"></span>
+                        <div class="reveal mt-2" data-show-when="Form.DocumentScope=Other"><label asp-for="Form.OtherDocumentTypeDescription" class="form-label req">Other document type description</label><input asp-for="Form.OtherDocumentTypeDescription" class="form-control" /><span asp-validation-for="Form.OtherDocumentTypeDescription" class="text-danger small"></span></div>
+                    </fieldset>
+                }
+                else if (Model.Step == 6)
+                {
+                    <p class="text-muted-x">Drag files onto a box or click it to browse. Files are checked automatically and stored securely in your application folder.</p>
+                    @foreach (var r in Model.Requirements.Where(r => r.Rule != DocumentRequirementRule.WhenVatRegistered || a.VatRegistered == true))
+                    {
+                        var required = Model.RequiredDocCodes.Contains(r.Code);
+                        var current = a.Documents.Where(d => d.DocumentType == r.Code && d.IsCurrent).ToList();
+                        <div class="doc-row">
+                            <div class="doc-info">
+                                <div class="n">@r.Name @if (required) { <span class="badge text-bg-danger-subtle text-danger-emphasis ms-1">Required</span> } else { <span class="badge text-bg-light ms-1">Optional</span> }</div>
+                                @if (!string.IsNullOrEmpty(r.Description)) { <div class="help">@r.Description</div> }
+                                <div class="help">@r.AllowedExtensions.Replace(",", ", ").ToUpperInvariant() · max @r.MaxSizeMb MB @(r.AllowMultiple ? "· multiple files allowed" : "")</div>
+                                @if (ViewData.ModelState.TryGetValue("doc_" + r.Code, out var ms) && ms.Errors.Count > 0) { <div class="text-danger small">@ms.Errors[0].ErrorMessage</div> }
+                            </div>
+                            <div class="dropzone" data-doc-type="@r.Code" data-multiple="@(r.AllowMultiple ? "true" : "false")" data-url="?handler=Upload&id=@a.Id">
+                                <input type="file" accept="@r.AllowedExtensions" @(r.AllowMultiple ? "multiple" : "") />
+                                <div class="dz-msg"><svg class="ic"><use href="#i-upload" /></svg> @(current.Count > 0 && !r.AllowMultiple ? "Drop a file to replace" : "Drop file here or click to browse")</div>
+                                <div class="up-progress"><div></div></div>
+                                @foreach (var d in current)
+                                {
+                                    <div class="file-pill">
+                                        <svg class="ic text-success"><use href="#i-check" /></svg>
+                                        <span class="fn" title="@d.FileName">@d.FileName <span class="text-muted-x">· v@(d.VersionNo) · @(d.SizeBytes / 1024) KB</span></span>
+                                        <a class="btn btn-sm btn-light" href="/Files/Get?id=@d.Id&inline=true" data-preview="@d.ContentType" data-name="@d.FileName" data-download="/Files/Get?id=@d.Id" title="Preview"><svg class="ic"><use href="#i-eye" /></svg></a>
+                                        <button class="btn btn-sm btn-light" type="submit" formaction="?handler=RemoveDoc&id=@a.Id&docId=@d.Id" formnovalidate title="Remove"><svg class="ic"><use href="#i-trash" /></svg></button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    <partial name="_PreviewModal" />
+                }
+                else if (Model.Step == 7)
+                {
+                    @if (Model.Completion.Where(c => c.Key < 7).Any(c => !c.Value))
+                    {
+                        <div class="alert alert-warning">Some steps are incomplete: @string.Join(", ", WizardSteps.All.Where(s => s.No < 7 && !Model.Completion.GetValueOrDefault(s.No)).Select(s => s.Title)). Complete them before submitting.</div>
+                    }
+                    ViewData["EditLinks"] = true;
+                    <partial name="_AppSummary" model="a" view-data="ViewData" />
+                    <div class="card-x mt-3"><div class="hd"><h3>Documents</h3><a href="?id=@a.Id&step=6" class="small">Edit</a></div><div class="bd p-0"><partial name="_DocList" model="a.Documents" /></div></div>
+                    <fieldset class="fieldset mt-4"><legend>Declaration</legend>
+                        <div class="row g-3">
+                            <div class="col-md-6"><label asp-for="Form.AuthorisedSignatoryName" class="form-label req">Authorised signatory name</label><input asp-for="Form.AuthorisedSignatoryName" class="form-control" /><span asp-validation-for="Form.AuthorisedSignatoryName" class="text-danger small"></span></div>
+                            <div class="col-md-6"><label asp-for="Form.AuthorisedSignatoryDesignation" class="form-label req">Designation</label><input asp-for="Form.AuthorisedSignatoryDesignation" class="form-control" /><span asp-validation-for="Form.AuthorisedSignatoryDesignation" class="text-danger small"></span></div>
+                            <div class="col-12"><div class="form-check"><input asp-for="Form.DeclarationAccepted" class="form-check-input" /><label asp-for="Form.DeclarationAccepted" class="form-check-label">I confirm that the information provided is true and complete, and that I am authorised to submit this application on behalf of the company.</label></div><span asp-validation-for="Form.DeclarationAccepted" class="text-danger small"></span></div>
+                            @if (a.Status == ApplicationStatus.ReturnedForClarification)
+                            {
+                                <div class="col-12"><label asp-for="ResponseNote" class="form-label req">Response to clarification</label><textarea asp-for="ResponseNote" rows="3" class="form-control" placeholder="Describe what you changed or answer the reviewer's question"></textarea><span asp-validation-for="ResponseNote" class="text-danger small"></span></div>
+                            }
+                            @if (ViewData.ModelState.TryGetValue("Email", out var em) && em.Errors.Count > 0) { <div class="col-12 text-danger small">@em.Errors[0].ErrorMessage</div> }
+                        </div>
+                    </fieldset>
+                }
+            </div>
+            <div class="wizard-actions">
+                <div>
+                    @if (Model.Step > 1) { <button class="btn btn-outline-secondary" name="nav" value="prev" formaction="?handler=Save">Back</button> }
+                </div>
+                <div class="d-flex gap-2">
+                    @if (Model.Step < 7)
+                    {
+                        <button class="btn btn-outline-primary" name="nav" value="save" formaction="?handler=Save" formnovalidate>Save draft</button>
+                        <button class="btn btn-primary" name="nav" value="next" formaction="?handler=Save">Save &amp; continue</button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-primary" name="nav" value="save" formaction="?handler=Save">Save draft</button>
+                        <button class="btn btn-primary" formaction="?handler=Submit">@(a.Status == ApplicationStatus.ReturnedForClarification ? "Resubmit application" : "Submit application")</button>
+                    }
+                </div>
+            </div>
+        </form>
+    </section>
+</div>

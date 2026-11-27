@@ -1,0 +1,29 @@
+@page
+@model PeppolOman.Portal.Pages.Admin.SettingsModel
+@{ ViewData["Title"] = "Settings & storage"; }
+<div class="page-head"><div><h1>Settings &amp; storage</h1><p class="sub">Configure storage, email, workflow and validation without code changes.</p></div>
+    <form method="post" asp-page-handler="TestSharePoint"><button class="btn btn-outline-primary">Test SharePoint connection</button></form></div>
+<form method="post">
+    @foreach (var (group, fields) in PeppolOman.Portal.Pages.Admin.SettingsModel.Groups)
+    {
+        <div class="card-x mb-3"><div class="hd"><h2>@group</h2></div><div class="bd row g-3">
+            @foreach (var f in fields)
+            {
+                var secret = SettingKeys.Secrets.Contains(f.Key);
+                <div class="col-md-6">
+                    <label class="form-label">@f.Label</label>
+                    @if (f.Key == SettingKeys.StorageProvider)
+                    {
+                        <select name="values[@f.Key]" class="form-select">@foreach (var o in new[] { "Local", "SharePoint" }) { <option selected="@(Model.Values[f.Key] == o)">@o</option> }</select>
+                    }
+                    else
+                    {
+                        <input name="values[@f.Key]" value="@Model.Values[f.Key]" type="@(secret ? "password" : "text")" class="form-control @(f.Key.StartsWith("Validation.") ? "mono" : "")" autocomplete="off" readonly="@(f.Key == SettingKeys.StorageFolderPattern)" />
+                    }
+                    @if (f.Help != null) { <div class="help">@f.Help</div> }
+                </div>
+            }
+        </div></div>
+    }
+    <div class="wizard-actions card-x"><span class="small text-muted-x">Secrets are encrypted at rest. All changes are audited.</span><button class="btn btn-primary">Save settings</button></div>
+</form>

@@ -1,0 +1,54 @@
+@page
+@model PeppolOman.Portal.Pages.Review.IndexModel
+@{ ViewData["Title"] = "Review queue"; var cutoff = DateTime.UtcNow.AddDays(-Model.SlaDays); var pages = (int)Math.Ceiling(Model.Total / (double)PeppolOman.Portal.Pages.Review.IndexModel.PageSize); }
+<div class="page-head"><div><h1>Review queue</h1><p class="sub">Applications waiting for review. SLA target: @Model.SlaDays days from submission.</p></div></div>
+<div class="kpis">
+    <a class="kpi" href="?Status=PendingApproval"><div class="lbl">Pending review</div><div class="val">@Model.Kpi["Pending"]</div></a>
+    <a class="kpi" style="--k:#b7791f" href="?Status=ReturnedForClarification"><div class="lbl">Pending clarification</div><div class="val">@Model.Kpi["Clarification"]</div><div class="meta">Waiting on participant</div></a>
+    <a class="kpi" style="--k:#c42b1c" href="?Overdue=true&Status=PendingApproval"><div class="lbl">SLA overdue</div><div class="val">@Model.Kpi["Overdue"]</div></a>
+    <a class="kpi" style="--k:#107c41" href="?Status=Approved"><div class="lbl">Approvals this month</div><div class="val">@Model.Kpi["ApprovedMonth"]</div></a>
+    <a class="kpi" style="--k:#6b7280" href="?Status=Rejected"><div class="lbl">Rejections this month</div><div class="val">@Model.Kpi["RejectedMonth"]</div></a>
+</div>
+<div class="card-x">
+    <div class="bd border-bottom">
+        <form method="get" class="filters">
+            <div><label class="form-label">Search</label><input name="Q" value="@Model.Q" class="form-control" placeholder="App no, company, CR, VAT, Peppol ID" /></div>
+            <div><label class="form-label">Status</label><select name="Status" class="form-select">
+                @foreach (var (v, t) in new[] { ("Queue", "Open queue"), ("PendingApproval", "Pending approval"), ("ReturnedForClarification", "Clarification required"), ("Approved", "Approved"), ("Rejected", "Rejected"), ("All", "All submitted") })
+                { <option value="@v" selected="@(Model.Status == v)">@t</option> }</select></div>
+            <div><label class="form-label">Stage</label><select name="Stage" class="form-select"><option value="">Any stage</option>@foreach (var s in Model.Stages) { <option selected="@(Model.Stage == s)">@s</option> }</select></div>
+            <div class="d-flex gap-3 pb-2"><div class="form-check"><input class="form-check-input" type="checkbox" name="Mine" value="true" id="mine" checked="@Model.Mine" /><label for="mine" class="form-check-label small">Assigned to me</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="Overdue" value="true" id="od" checked="@Model.Overdue" /><label for="od" class="form-check-label small">Overdue</label></div></div>
+            <div class="d-flex gap-2"><button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-search" /></svg> Filter</button><a href="/Review" class="btn btn-light">Reset</a></div>
+        </form>
+    </div>
+    @if (Model.Items.Count == 0) { <div class="empty">No applications match these filters.</div> }
+    else
+    {
+        <div class="table-wrap"><table class="table-x">
+            <thead><tr><th>Application</th><th>Legal entity</th><th>CR / VAT</th><th>Peppol ID</th><th>Status</th><th>Stage</th><th>Submitted</th><th>Officer</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var a in Model.Items)
+            {
+                var overdue = a.Status == ApplicationStatus.PendingApproval && a.SubmittedAt < cutoff;
+                <tr>
+                    <td class="fw-semibold text-nowrap">@a.ApplicationNumber</td>
+                    <td>@a.LegalEntityName</td>
+                    <td class="small">@a.CrNumber<br /><span class="text-muted-x">@(a.VatNumber ?? "No VAT")</span></td>
+                    <td class="small mono">@(a.ParticipantIdentifier == null ? "" : $"{a.ParticipantIdScheme}:{a.ParticipantIdentifier}")</td>
+                    <td><partial name="_Status" model="a.Status" /></td>
+                    <td class="small">@a.OnboardingStage</td>
+                    <td class="small text-nowrap">@a.SubmittedAt?.ToLocalTime().ToString("dd MMM yyyy") @if (overdue) { <span class="badge text-bg-danger ms-1">Overdue</span> }</td>
+                    <td class="small">@(a.AssignedOfficer?.FullName ?? "Unassigned")</td>
+                    <td class="text-end"><a class="btn btn-sm btn-primary" href="/Review/Detail/@a.Id">Review</a></td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+        @if (pages > 1)
+        {
+            <div class="d-flex justify-content-between align-items-center p-3 small"><span>@Model.Total applications</span>
+                <nav><ul class="pagination pagination-sm m-0">@for (var i = 1; i <= pages; i++) { <li class="page-item @(i == Model.PageNo ? "active" : "")"><a class="page-link" href="?Q=@Model.Q&Status=@Model.Status&Stage=@Model.Stage&Mine=@Model.Mine&Overdue=@Model.Overdue&p=@i">@i</a></li> }</ul></nav></div>
+        }
+    }
+</div>

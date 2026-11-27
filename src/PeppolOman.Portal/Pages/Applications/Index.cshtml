@@ -1,0 +1,50 @@
+@page
+@model PeppolOman.Portal.Pages.Applications.IndexModel
+@{ ViewData["Title"] = "Dashboard"; }
+<div class="page-head">
+    <div><h1>Welcome, @(User.FindFirst("full_name")?.Value)</h1><p class="sub">Track your Peppol onboarding applications and respond to requests from the onboarding team.</p></div>
+    <a href="/Applications/Edit" class="btn btn-primary"><svg class="ic"><use href="#i-plus" /></svg> New application</a>
+</div>
+@{ var clar = Model.Apps.Where(a => a.Status == ApplicationStatus.ReturnedForClarification).ToList(); }
+@foreach (var c in clar)
+{
+    <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2"><span><svg class="ic"><use href="#i-alert" /></svg> <b>@c.ApplicationNumber</b> needs your attention: the onboarding team requested clarification.</span><a class="btn btn-sm btn-warning" href="/Applications/Edit?id=@c.Id&step=7">Respond now</a></div>
+}
+<div class="kpis">
+    <div class="kpi" style="--k:#6b7280"><div class="lbl">Draft</div><div class="val">@Model.Counts[ApplicationStatus.Draft]</div></div>
+    <div class="kpi"><div class="lbl">Submitted</div><div class="val">@Model.Counts[ApplicationStatus.PendingApproval]</div><div class="meta">Pending approval</div></div>
+    <div class="kpi" style="--k:#b7791f"><div class="lbl">Clarification required</div><div class="val">@Model.Counts[ApplicationStatus.ReturnedForClarification]</div></div>
+    <div class="kpi" style="--k:#107c41"><div class="lbl">Approved</div><div class="val">@Model.Counts[ApplicationStatus.Approved]</div></div>
+    <div class="kpi" style="--k:#c42b1c"><div class="lbl">Rejected</div><div class="val">@Model.Counts[ApplicationStatus.Rejected]</div></div>
+</div>
+<div class="card-x">
+    <div class="hd"><h2>My applications</h2></div>
+    @if (Model.Apps.Count == 0)
+    {
+        <div class="empty"><p class="mb-3">You haven't started an application yet.</p><a href="/Applications/Edit" class="btn btn-primary">Start your onboarding application</a></div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="table-x">
+            <thead><tr><th>Application</th><th>Legal entity</th><th>Status</th><th>Stage</th><th>Progress</th><th>Last updated</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var a in Model.Apps)
+            {
+                var pct = (int)Math.Round(Math.Min(a.LastCompletedStep, 6) * 100.0 / 6);
+                <tr>
+                    <td class="fw-semibold">@a.ApplicationNumber</td>
+                    <td>@a.LegalEntityName</td>
+                    <td><partial name="_Status" model="a.Status" /></td>
+                    <td class="small">@a.OnboardingStage</td>
+                    <td style="min-width:110px">@if (a.Status == ApplicationStatus.Draft) { <div class="progress" title="@pct%"><div class="progress-bar" style="width:@pct%"></div></div> } else { <span class="small text-muted-x">Submitted @a.SubmittedAt?.ToLocalTime().ToString("dd MMM yyyy")</span> }</td>
+                    <td class="small text-nowrap">@a.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                    <td class="text-end text-nowrap">
+                        @if (a.IsEditableByParticipant) { <a class="btn btn-sm btn-primary" href="/Applications/Edit?id=@a.Id&step=@Math.Min(a.LastCompletedStep + 1, 7)">Continue</a> }
+                        <a class="btn btn-sm btn-outline-secondary" href="/Applications/View/@a.Id">View</a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</div>

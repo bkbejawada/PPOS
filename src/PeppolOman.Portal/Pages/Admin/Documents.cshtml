@@ -1,0 +1,24 @@
+@page
+@model PeppolOman.Portal.Pages.Admin.DocumentsModel
+@{ ViewData["Title"] = "Required documents"; var list = Model.Items.Concat(new[] { new DocumentRequirement { Id = 0, MaxSizeMb = 10, AllowedExtensions = ".pdf", Rule = DocumentRequirementRule.Optional, SortOrder = Model.Items.Count + 1 } }); }
+<div class="page-head"><div><h1>Required documents</h1><p class="sub">Define which documents participants upload, when they are mandatory, and allowed file types.</p></div></div>
+@foreach (var d in list)
+{
+    <div class="card-x mb-3"><form method="post" asp-page-handler="Save"><input type="hidden" name="id" value="@d.Id" />
+        <div class="hd"><h3>@(d.Id == 0 ? "Add a new document type" : d.Name) @if (d.Id != 0) { <span class="badge text-bg-light mono">@d.Code</span> }</h3></div>
+        <div class="bd row g-2">
+            @if (d.Id == 0) { <div class="col-md-2"><label class="form-label req">Code</label><input name="code" class="form-control" placeholder="e.g. BANK_LETTER" required /></div> } else { <input type="hidden" name="code" value="@d.Code" /> }
+            <div class="col-md-4"><label class="form-label req">Name</label><input name="name" value="@d.Name" class="form-control" required /></div>
+            <div class="col-md-3"><label class="form-label">Requirement</label><select name="rule" class="form-select">@foreach (var r in Enum.GetValues<DocumentRequirementRule>()) { <option value="@r" selected="@(d.Rule == r)">@(r switch { DocumentRequirementRule.Always => "Always required", DocumentRequirementRule.WhenVatRegistered => "Required if VAT registered", _ => "Optional" })</option> }</select></div>
+            <div class="col-md-3"><label class="form-label">Allowed types</label><input name="allowedExtensions" value="@d.AllowedExtensions" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label">Help text</label><input name="description" value="@d.Description" class="form-control" /></div>
+            <div class="col-md-2"><label class="form-label">Max MB</label><input name="maxSizeMb" type="number" value="@d.MaxSizeMb" class="form-control" /></div>
+            <div class="col-md-1"><label class="form-label">Order</label><input name="sortOrder" type="number" value="@d.SortOrder" class="form-control" /></div>
+            <div class="col-md-3 d-flex align-items-end gap-3 pb-2">
+                <div class="form-check"><input type="checkbox" class="form-check-input" name="allowMultiple" value="true" checked="@d.AllowMultiple" id="m@(d.Id)" /><label class="form-check-label small" for="m@(d.Id)">Multiple</label></div>
+                <div class="form-check"><input type="checkbox" class="form-check-input" name="isActive" value="true" checked="@(d.Id == 0 || d.IsActive)" id="a@(d.Id)" /><label class="form-check-label small" for="a@(d.Id)">Active</label></div>
+                <button class="btn btn-sm btn-primary ms-auto">Save</button>
+            </div>
+        </div>
+    </form></div>
+}

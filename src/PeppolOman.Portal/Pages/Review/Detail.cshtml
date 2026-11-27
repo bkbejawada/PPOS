@@ -1,0 +1,88 @@
+@page "{id:guid}"
+@model PeppolOman.Portal.Pages.Review.DetailModel
+@{ var a = Model.App; ViewData["Title"] = $"Review {a.ApplicationNumber}"; var canDecide = a.Status == ApplicationStatus.PendingApproval; }
+<div class="page-head">
+    <div><div class="crumbs"><a href="/Review">Review queue</a> / @a.ApplicationNumber</div>
+        <h1>@a.LegalEntityName</h1>
+        <p class="sub">@a.ApplicationNumber · <partial name="_Status" model="a.Status" /> · Stage: <b>@a.OnboardingStage</b> · Provisioning: @a.Provisioning</p></div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (canDecide)
+        {
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#dlg-approve">Approve</button>
+            <button class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#dlg-clarify">Request clarification</button>
+            <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#dlg-reject">Reject</button>
+        }
+        @if (a.Status == ApplicationStatus.Approved && a.Provisioning == ProvisioningStatus.ReadyForProvisioning)
+        {
+            <form method="post" asp-page-handler="Provisioned" asp-route-id="@a.Id"><button class="btn btn-primary">Mark provisioned &amp; live</button></form>
+        }
+    </div>
+</div>
+@if (a.Status is ApplicationStatus.Approved or ApplicationStatus.Rejected) { <div class="locked-banner mb-3">This record is locked. Decision made on @a.DecisionAt?.ToLocalTime().ToString("dd MMM yyyy HH:mm").</div> }
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#t-details" type="button">Application</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-docs" type="button">Documents (@a.Documents.Count(d => d.IsCurrent))</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-audit" type="button">Audit trail</button></li>
+</ul>
+<div class="row g-3">
+    <div class="col-xl-8">
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="t-details">
+                <div class="card-x mb-3"><div class="hd"><h3>Automated checks</h3></div><div class="bd">
+                    @if (Model.Checks.Count == 0) { <div class="text-success"><svg class="ic"><use href="#i-check" /></svg> All validation rules pass, mandatory documents are present and the participant identifier is unique.</div> }
+                    else { <ul class="mb-0 text-danger">@foreach (var c in Model.Checks) { <li>@c</li> }</ul> }
+                    @if (Model.RelatedApps.Count > 0)
+                    {
+                        <div class="mt-2 small"><b>Other applications from this organisation / CR:</b> @foreach (var r in Model.RelatedApps) { <a href="/Review/Detail/@r.Id" class="me-2">@r.ApplicationNumber (@r.Status)</a> }</div>
+                    }
+                </div></div>
+                <partial name="_AppSummary" model="a" />
+            </div>
+            <div class="tab-pane fade" id="t-docs"><div class="card-x"><div class="bd p-0"><partial name="_DocList" model="a.Documents" /></div></div>
+                <p class="small text-muted-x mt-2">Storage folder: <span class="mono">@a.StorageFolder</span></p></div>
+            <div class="tab-pane fade" id="t-audit"><div class="card-x"><div class="table-wrap"><table class="table-x">
+                <thead><tr><th>When</th><th>User</th><th>Action</th><th>Previous</th><th>New</th><th>IP</th></tr></thead>
+                <tbody>@foreach (var l in Model.Audit) { <tr><td class="small text-nowrap">@l.Timestamp.ToLocalTime().ToString("dd MMM HH:mm:ss")</td><td class="small">@l.UserEmail</td><td class="small fw-semibold">@l.Action</td><td class="mono" style="max-width:220px;word-break:break-all">@l.PreviousValue</td><td class="mono" style="max-width:260px;word-break:break-all">@l.NewValue</td><td class="small">@l.IpAddress</td></tr> }</tbody>
+            </table></div></div></div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card-x mb-3"><div class="hd"><h3>Internal processing</h3><span class="badge text-bg-light">Staff only</span></div><div class="bd">
+            <form method="post" asp-page-handler="Internal" asp-route-id="@a.Id">
+                <div class="mb-2"><label class="form-label">Onboarding stage</label><select name="stage" class="form-select">@foreach (var s in Model.Stages) { <option selected="@(a.OnboardingStage == s)">@s</option> }</select></div>
+                <div class="mb-2"><label class="form-label">Assigned onboarding officer</label><select name="officerId" class="form-select"><option value="">Unassigned</option>@foreach (var u in Model.Staff) { <option value="@u.Id" selected="@(a.AssignedOfficerId == u.Id)">@u.FullName</option> }</select></div>
+                <div class="mb-2"><label class="form-label">Assigned approver</label><select name="approverId" class="form-select"><option value="">Unassigned</option>@foreach (var u in Model.Staff) { <option value="@u.Id" selected="@(a.AssignedApproverId == u.Id)">@u.FullName</option> }</select></div>
+                <div class="mb-2"><label class="form-label">Risk assessment</label><select name="risk" class="form-select"><option value="">Not assessed</option>@foreach (var r in Model.Risks) { <option selected="@(a.RiskAssessment == r)">@r</option> }</select></div>
+                <div class="mb-2"><label class="form-label">Internal notes</label><textarea name="notes" rows="3" class="form-control">@a.InternalNotes</textarea></div>
+                <button class="btn btn-outline-primary w-100">Save internal details</button>
+            </form>
+        </div></div>
+        <div class="card-x mb-3"><div class="hd"><h3>Comments</h3></div><div class="bd">
+            <form method="post" asp-page-handler="Comment" asp-route-id="@a.Id" class="mb-3"><textarea name="body" rows="2" class="form-control mb-2" placeholder="Add an internal note (not visible to the participant)"></textarea><button class="btn btn-sm btn-light">Add note</button></form>
+            <ul class="timeline">@foreach (var c in Model.Comments) { <li class="@(c.Kind == CommentKind.Rejection ? "bad" : c.Kind == CommentKind.Clarification ? "warn" : c.Kind == CommentKind.Approval ? "ok" : "")"><div class="when">@c.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm") · @c.Author?.FullName</div><div class="what">@c.Kind @if (c.Kind == CommentKind.Internal) { <span class="badge text-bg-light">internal</span> }</div><div class="note">@c.Body</div></li> }</ul>
+        </div></div>
+        <div class="card-x"><div class="hd"><h3>Status history</h3></div><div class="bd">
+            <ul class="timeline">@foreach (var h in Model.History) { <li class="@(h.ToStatus == ApplicationStatus.Approved ? "ok" : h.ToStatus == ApplicationStatus.Rejected ? "bad" : "")"><div class="when">@h.At.ToLocalTime().ToString("dd MMM yyyy HH:mm") · @h.ActorName</div><div class="what">@(h.FromStatus == h.ToStatus ? $"Stage → {h.Stage}" : $"{h.FromStatus?.ToString() ?? "New"} → {h.ToStatus}")</div></li> }</ul>
+        </div></div>
+    </div>
+</div>
+
+@foreach (var (key, title, btn, cls, label, required) in new[] {
+    ("approve", "Approve application", "Approve", "btn-success", "Comments (optional)", false),
+    ("clarify", "Request clarification", "Send request", "btn-warning", "What does the participant need to clarify or correct?", true),
+    ("reject", "Reject application", "Reject", "btn-danger", "Rejection reason (shared with the participant)", true) })
+{
+    <div class="modal fade" id="dlg-@key" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form method="post" asp-page-handler="Decision" asp-route-id="@a.Id">
+            <input type="hidden" name="decision" value="@key" />
+            <div class="modal-header"><h5 class="modal-title">@title</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                @if (key == "approve") { <p class="small text-muted-x">Approving locks the record, generates the onboarding package, notifies the participant and marks it ready for provisioning.</p> }
+                <label class="form-label @(required ? "req" : "")">@label</label>
+                <textarea name="comments" rows="4" class="form-control" required="@required"></textarea>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn @cls">@btn</button></div>
+        </form>
+    </div></div></div>
+}

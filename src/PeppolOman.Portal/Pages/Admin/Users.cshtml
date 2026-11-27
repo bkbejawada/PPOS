@@ -1,0 +1,45 @@
+@page
+@model PeppolOman.Portal.Pages.Admin.UsersModel
+@{ ViewData["Title"] = "Users & roles"; }
+<div class="page-head"><div><h1>Users &amp; roles</h1><p class="sub">Manage participant and staff accounts, roles and access.</p></div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#dlg-new"><svg class="ic"><use href="#i-plus" /></svg> New user</button></div>
+<div class="card-x">
+    <div class="bd border-bottom"><form method="get" class="filters">
+        <div><label class="form-label">Search</label><input name="Q" value="@Model.Q" class="form-control" placeholder="Name, email or company" /></div>
+        <div><label class="form-label">Role</label><select name="Role" class="form-select"><option value="">All roles</option>@foreach (var r in Roles.All) { <option selected="@(Model.Role == r)">@r</option> }</select></div>
+        <div><button class="btn btn-primary">Filter</button></div>
+    </form></div>
+    <div class="table-wrap"><table class="table-x">
+        <thead><tr><th>Name</th><th>Email</th><th>Organisation</th><th>Role</th><th>Status</th><th>Last login</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            <tr>
+                <td class="fw-semibold">@r.User.FullName</td>
+                <td class="small">@r.User.Email @if (!r.User.EmailConfirmed) { <span class="badge text-bg-warning">unverified</span> }</td>
+                <td class="small">@r.User.Organization?.Name</td>
+                <td><form method="post" asp-page-handler="Role" asp-route-id="@r.User.Id" class="d-flex gap-1"><select name="role" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">@foreach (var ro in Roles.All) { <option selected="@(r.Role == ro)">@ro</option> }</select></form></td>
+                <td>@if (!r.User.IsActive) { <span class="badge text-bg-secondary">Inactive</span> } else if (r.Locked) { <span class="badge text-bg-danger">Locked</span> } else { <span class="badge text-bg-success">Active</span> }</td>
+                <td class="small text-nowrap">@r.User.LastLoginAt?.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                <td class="text-end text-nowrap">
+                    @if (r.Locked) { <form method="post" asp-page-handler="Unlock" asp-route-id="@r.User.Id" class="d-inline"><button class="btn btn-sm btn-light">Unlock</button></form> }
+                    <form method="post" asp-page-handler="Toggle" asp-route-id="@r.User.Id" class="d-inline"><button class="btn btn-sm btn-light">@(r.User.IsActive ? "Deactivate" : "Activate")</button></form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+</div>
+<div class="modal fade" id="dlg-new" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form method="post" asp-page-handler="Create">
+        <div class="modal-header"><h5 class="modal-title">New user</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label req">Full name</label><input name="fullName" class="form-control" required /></div>
+            <div class="mb-2"><label class="form-label req">Email</label><input name="email" type="email" class="form-control" required /></div>
+            <div class="mb-2"><label class="form-label req">Role</label><select name="role" class="form-select">@foreach (var r in Roles.All) { <option>@r</option> }</select></div>
+            <div class="mb-2" data-show-when="role=Participant"><label class="form-label">Organisation (participants only)</label><select name="orgId" class="form-select"><option value="">Select…</option>@foreach (var o in Model.Orgs) { <option value="@o.Id">@o.Name (CR @o.CrNumber)</option> }</select></div>
+            <div class="mb-2"><label class="form-label req">Temporary password</label><input name="password" type="text" class="form-control" required minlength="10" /><div class="help">Share securely and ask the user to change it via Forgot password.</div></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Create user</button></div>
+    </form>
+</div></div></div>

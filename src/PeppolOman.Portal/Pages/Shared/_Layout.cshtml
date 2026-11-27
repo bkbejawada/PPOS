@@ -1,0 +1,72 @@
+﻿@using System.Security.Claims
+@using PeppolOman.Portal.Domain
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    string Act(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    var name = User.FindFirstValue("full_name") ?? User.Identity?.Name ?? "";
+    var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => char.ToUpper(s[0])));
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Peppol Oman Onboarding</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<partial name="_Icons" />
+<header class="topbar">
+    <button class="menu-toggle" type="button" onclick="document.body.classList.toggle('nav-open')" aria-label="Toggle navigation"><svg class="ic"><use href="#i-menu" /></svg></button>
+    <a class="brand" href="/"><span class="brand-mark">POM</span><span>Peppol Oman Onboarding</span></a>
+    <div class="user">
+        <span class="avatar" title="@name">@initials</span>
+        <span class="name">@name</span>
+        <form method="post" asp-page="/Account/Logout" class="m-0"><button class="btn btn-link btn-sm" type="submit">Sign out</button></form>
+    </div>
+</header>
+<div class="shell">
+    <nav class="sidebar" aria-label="Main">
+        @if (User.IsInRole(Roles.Participant))
+        {
+            <div class="section">Participant</div>
+            <a class="@(path == "/Applications" || path == "/Applications/Index" ? "active" : "")" href="/Applications"><svg class="ic"><use href="#i-home" /></svg>Dashboard</a>
+            <a class="@Act("/Applications/Edit")" href="/Applications/Edit"><svg class="ic"><use href="#i-plus" /></svg>New application</a>
+        }
+        @if (User.IsInRole(Roles.Approver) || User.IsInRole(Roles.Admin))
+        {
+            <div class="section">Operations</div>
+            <a class="@Act("/Review")" href="/Review"><svg class="ic"><use href="#i-check" /></svg>Review queue</a>
+            <a class="@Act("/Reports")" href="/Reports"><svg class="ic"><use href="#i-chart" /></svg>Reports</a>
+        }
+        @if (User.IsInRole(Roles.Admin))
+        {
+            <div class="section">Administration</div>
+            <a class="@(path is "/Admin" or "/Admin/Index" ? "active" : "")" href="/Admin"><svg class="ic"><use href="#i-grid" /></svg>Admin dashboard</a>
+            <a class="@Act("/Admin/Users")" href="/Admin/Users"><svg class="ic"><use href="#i-users" /></svg>Users &amp; roles</a>
+            <a class="@Act("/Admin/Lookups")" href="/Admin/Lookups"><svg class="ic"><use href="#i-list" /></svg>Master data</a>
+            <a class="@Act("/Admin/Documents")" href="/Admin/Documents"><svg class="ic"><use href="#i-file" /></svg>Required documents</a>
+            <a class="@Act("/Admin/Templates")" href="/Admin/Templates"><svg class="ic"><use href="#i-mail" /></svg>Email templates</a>
+            <a class="@Act("/Admin/Outbox")" href="/Admin/Outbox"><svg class="ic"><use href="#i-send" /></svg>Email outbox</a>
+            <a class="@Act("/Admin/Settings")" href="/Admin/Settings"><svg class="ic"><use href="#i-cog" /></svg>Settings &amp; storage</a>
+            <a class="@Act("/Admin/Audit")" href="/Admin/Audit"><svg class="ic"><use href="#i-shield" /></svg>Audit log</a>
+        }
+    </nav>
+    <main class="main" role="main">
+        @if (TempData["Success"] is string ok)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">@ok<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+        }
+        @if (TempData["Error"] is string err)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">@err<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+        }
+        @RenderBody()
+    </main>
+</div>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

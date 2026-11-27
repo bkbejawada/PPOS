@@ -1,0 +1,35 @@
+@page
+@model PeppolOman.Portal.Pages.Admin.IndexModel
+@{ ViewData["Title"] = "Admin dashboard"; var maxM = Math.Max(1, Model.Monthly.Max(m => m.Count)); }
+<div class="page-head"><div><h1>Programme overview</h1><p class="sub">Peppol Oman onboarding at a glance.</p></div>
+    <div class="d-flex gap-2"><a href="/Reports" class="btn btn-outline-primary">Open reports</a><a href="/Review" class="btn btn-primary">Review queue</a></div></div>
+<div class="kpis">
+    <a class="kpi" href="/Reports"><div class="lbl">Total applications</div><div class="val">@Model.Total</div><div class="meta">@Model.Drafts drafts in progress</div></a>
+    <div class="kpi" style="--k:#0b5cad"><div class="lbl">This month</div><div class="val">@Model.ThisMonth</div><div class="meta">New applications</div></div>
+    <a class="kpi" style="--k:#107c41" href="/Reports?ApprovalStatus=Approved"><div class="lbl">Approved</div><div class="val">@Model.Approved</div></a>
+    <a class="kpi" style="--k:#b7791f" href="/Review"><div class="lbl">Pending</div><div class="val">@(Model.Pending + Model.Clarification)</div><div class="meta">@Model.Pending review · @Model.Clarification clarification</div></a>
+    <a class="kpi" style="--k:#c42b1c" href="/Reports?ApprovalStatus=Rejected"><div class="lbl">Rejected</div><div class="val">@Model.Rejected</div></a>
+    <div class="kpi" style="--k:#107c41"><div class="lbl">SLA compliance</div><div class="val">@(Model.SlaCompliance.HasValue ? $"{Model.SlaCompliance:0}%" : "—")</div><div class="meta">Target @Model.SlaDays days · avg @(Model.AvgDecisionDays.HasValue ? $"{Model.AvgDecisionDays:0.0}" : "—") days</div></div>
+    <div class="kpi" style="--k:#6b7280"><div class="lbl">Storage utilisation</div><div class="val">@(Model.StorageBytes < 1073741824 ? $"{Model.StorageBytes / 1048576.0:0.0} MB" : $"{Model.StorageBytes / 1073741824.0:0.00} GB")</div><div class="meta">@Model.Documents documents · @Model.StorageProvider</div></div>
+    <a class="kpi" style="--k:#7c3aed" href="/Admin/Users"><div class="lbl">Users</div><div class="val">@Model.Users</div><div class="meta">@Model.Participants participants · @Model.Staff staff · @Model.ActiveLast30 active (30d)</div></a>
+</div>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card-x h-100"><div class="hd"><h3>Monthly applications</h3></div><div class="bd">
+        <div class="bar-chart">@foreach (var m in Model.Monthly) { <div class="b"><span class="v">@m.Count</span><div style="height:@(m.Count * 100 / maxM)%"></div><span>@m.Label</span></div> }</div>
+    </div></div></div>
+    <div class="col-lg-6"><div class="card-x h-100"><div class="hd"><h3>Applications by onboarding stage</h3></div><div class="bd">
+        @if (Model.ByStage.Count == 0) { <div class="empty">No submitted applications yet.</div> }
+        @{ var maxS = Math.Max(1, Model.ByStage.Select(s => s.Count).DefaultIfEmpty(1).Max()); }
+        @foreach (var s in Model.ByStage) { <div class="hbar"><span class="l">@s.Label</span><span class="t"><div style="width:@(s.Count * 100 / maxS)%"></div></span><span class="n">@s.Count</span></div> }
+    </div></div></div>
+    <div class="col-lg-6"><div class="card-x h-100"><div class="hd"><h3>E-invoicing readiness</h3></div><div class="bd">
+        @if (Model.ByReadiness.Count == 0) { <div class="empty">No data yet.</div> }
+        @{ var maxR = Math.Max(1, Model.ByReadiness.Select(s => s.Count).DefaultIfEmpty(1).Max()); }
+        @foreach (var s in Model.ByReadiness) { <div class="hbar"><span class="l">@s.Label</span><span class="t"><div style="width:@(s.Count * 100 / maxR)%;background:#107c41"></div></span><span class="n">@s.Count</span></div> }
+    </div></div></div>
+    <div class="col-lg-6"><div class="card-x h-100"><div class="hd"><h3>Status mix</h3></div><div class="bd">
+        @{ var totalSub = Math.Max(1, Model.Total); }
+        @foreach (var (l, c, col) in new[] { ("Draft", Model.Drafts, "#9ca3af"), ("Pending approval", Model.Pending, "#0b5cad"), ("Clarification", Model.Clarification, "#b7791f"), ("Approved", Model.Approved, "#107c41"), ("Rejected", Model.Rejected, "#c42b1c") })
+        { <div class="hbar"><span class="l">@l</span><span class="t"><div style="width:@(c * 100 / totalSub)%;background:@col"></div></span><span class="n">@c</span></div> }
+    </div></div></div>
+</div>

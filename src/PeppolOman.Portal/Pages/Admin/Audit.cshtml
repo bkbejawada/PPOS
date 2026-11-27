@@ -1,0 +1,20 @@
+@page
+@model PeppolOman.Portal.Pages.Admin.AuditModel
+@{ ViewData["Title"] = "Audit log"; var pages = (int)Math.Ceiling(Model.Total / (double)PeppolOman.Portal.Pages.Admin.AuditModel.PageSize); var qs = System.Text.RegularExpressions.Regex.Replace(Request.QueryString.Value?.TrimStart('?') ?? "", @"&?(p|verify)=[^&]*", ""); }
+<div class="page-head"><div><h1>Audit log</h1><p class="sub">Immutable, hash-chained record of every security and business event. Records cannot be edited or deleted, even in the database.</p></div>
+    <a class="btn btn-outline-primary" href="?verify=true&@qs"><svg class="ic"><use href="#i-shield" /></svg> Verify integrity</a></div>
+@if (Model.VerifyResult != null) { <div class="alert @(Model.VerifyResult.StartsWith("Integrity verified") ? "alert-success" : "alert-danger")">@Model.VerifyResult</div> }
+<div class="card-x">
+    <div class="bd border-bottom"><form method="get" class="filters">
+        <div><label class="form-label">Search</label><input name="Q" value="@Model.Q" class="form-control" placeholder="User, application no, value" /></div>
+        <div><label class="form-label">Event</label><select name="ActionFilter" class="form-select"><option value="">All events</option>@foreach (var a in new[] { "User.", "Application.", "Status.", "Document.", "Admin.", "Report." }) { <option value="@a" selected="@(Model.ActionFilter == a)">@a.TrimEnd('.')</option> }</select></div>
+        <div><label class="form-label">From</label><input type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+        <div><label class="form-label">To</label><input type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+        <div><button class="btn btn-primary">Filter</button></div>
+    </form></div>
+    <div class="table-wrap"><table class="table-x">
+        <thead><tr><th>#</th><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Previous value</th><th>New value</th><th>IP</th><th>Hash</th></tr></thead>
+        <tbody>@foreach (var l in Model.Items) { <tr><td class="small">@l.Id</td><td class="small text-nowrap">@l.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm:ss")</td><td class="small">@l.UserEmail</td><td class="small fw-semibold">@l.Action</td><td class="small">@l.EntityType @l.EntityId</td><td class="mono" style="max-width:200px;word-break:break-all">@l.PreviousValue</td><td class="mono" style="max-width:260px;word-break:break-all">@l.NewValue</td><td class="small">@l.IpAddress</td><td class="mono text-muted-x" title="@l.Hash">@(l.Hash.Length > 10 ? l.Hash[..10] : l.Hash)…</td></tr> }</tbody>
+    </table></div>
+    @if (pages > 1) { <div class="p-3 d-flex justify-content-between small"><span>@Model.Total records</span><span>@if (Model.PageNo > 1) { <a href="?@qs&p=@(Model.PageNo - 1)">‹ Newer</a> } Page @Model.PageNo of @pages @if (Model.PageNo < pages) { <a href="?@qs&p=@(Model.PageNo + 1)">Older ›</a> }</span></div> }
+</div>

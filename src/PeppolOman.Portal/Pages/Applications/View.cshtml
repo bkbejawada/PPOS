@@ -1,0 +1,41 @@
+@page "{id:guid}"
+@model PeppolOman.Portal.Pages.Applications.ViewModel
+@{ var a = Model.App; ViewData["Title"] = a.ApplicationNumber; var curIdx = Model.Stages.IndexOf(a.OnboardingStage); }
+<div class="page-head">
+    <div><div class="crumbs"><a href="/Applications">Dashboard</a> / @a.ApplicationNumber</div>
+        <h1>@a.LegalEntityName</h1>
+        <p class="sub">@a.ApplicationNumber · <partial name="_Status" model="a.Status" /> @if (a.SubmittedAt != null) { <span>· Submitted @a.SubmittedAt.Value.ToLocalTime().ToString("dd MMM yyyy")</span> }</p></div>
+    <div class="d-flex gap-2">
+        @if (a.IsEditableByParticipant) { <a class="btn btn-primary" href="/Applications/Edit?id=@a.Id&step=@(a.Status == ApplicationStatus.ReturnedForClarification ? 1 : Math.Min(a.LastCompletedStep + 1, 7))">@(a.Status == ApplicationStatus.ReturnedForClarification ? "Update & resubmit" : "Continue application")</a> }
+    </div>
+</div>
+@if (a.Status == ApplicationStatus.Approved) { <div class="locked-banner mb-3"><b>Approved.</b> Your organisation is ready for Peppol provisioning. This record is now locked. Your onboarding package is available under Documents.</div> }
+@if (a.Status == ApplicationStatus.Rejected) { <div class="alert alert-danger"><b>Not approved.</b> Reason: @a.RejectionReason</div> }
+@if (a.Status != ApplicationStatus.Draft && a.Status != ApplicationStatus.Rejected)
+{
+    <div class="card-x mb-3"><div class="hd"><h2>Onboarding progress</h2><span class="small text-muted-x">Current stage: <b>@a.OnboardingStage</b></span></div>
+        <div class="bd"><div class="stage-track">@for (var i = 0; i < Model.Stages.Count; i++) { <span class="@(i < curIdx ? "done" : i == curIdx ? "cur" : "")">@Model.Stages[i]</span> }</div></div></div>
+}
+<div class="row g-3">
+    <div class="col-lg-8">
+        <partial name="_AppSummary" model="a" />
+        <div class="card-x mt-3"><div class="hd"><h3>Documents</h3></div><div class="bd p-0"><partial name="_DocList" model="a.Documents" /></div></div>
+    </div>
+    <div class="col-lg-4">
+        @if (Model.Comments.Count > 0)
+        {
+            <div class="card-x mb-3"><div class="hd"><h3>Messages</h3></div><div class="bd">
+                <ul class="timeline">@foreach (var c in Model.Comments)
+                {
+                    <li class="@(c.Kind == CommentKind.Rejection ? "bad" : c.Kind == CommentKind.Clarification ? "warn" : "ok")"><div class="when">@c.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm") · @c.Author?.FullName</div><div class="what">@c.Kind</div><div class="note">@c.Body</div></li>
+                }</ul>
+            </div></div>
+        }
+        <div class="card-x"><div class="hd"><h3>Timeline</h3></div><div class="bd">
+            <ul class="timeline">@foreach (var h in Model.History)
+            {
+                <li class="@(h.ToStatus == ApplicationStatus.Approved ? "ok" : h.ToStatus == ApplicationStatus.Rejected ? "bad" : h.ToStatus == ApplicationStatus.ReturnedForClarification ? "warn" : "")"><div class="when">@h.At.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div><div class="what">@(h.FromStatus == h.ToStatus ? $"Stage: {h.Stage}" : h.ToStatus.ToString())</div>@if (!string.IsNullOrEmpty(h.Note) && h.FromStatus != h.ToStatus) { <div class="small text-muted-x">@h.Note</div> }</li>
+            }</ul>
+        </div></div>
+    </div>
+</div>

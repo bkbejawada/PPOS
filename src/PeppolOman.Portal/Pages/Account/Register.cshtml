@@ -1,0 +1,22 @@
+@page
+@model PeppolOman.Portal.Pages.Account.RegisterModel
+@{ ViewData["Title"] = "Register"; }
+<h2>Create your account</h2>
+<p class="text-muted-x mb-4">Register your organisation to start the Peppol onboarding application.</p>
+<form method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <div class="row g-3">
+        <div class="col-12"><label asp-for="Input.CompanyName" class="form-label req"></label><input asp-for="Input.CompanyName" class="form-control" autocomplete="organization" /><span asp-validation-for="Input.CompanyName" class="text-danger small"></span></div>
+        <div class="col-12"><label asp-for="Input.CrNumber" class="form-label req"></label><span class="tip" title="Your Commercial Registration number issued by the Ministry of Commerce, Industry and Investment Promotion.">?</span><input asp-for="Input.CrNumber" class="form-control" inputmode="numeric" /><span asp-validation-for="Input.CrNumber" class="text-danger small"></span></div>
+        <div class="col-12"><label asp-for="Input.ContactName" class="form-label req"></label><input asp-for="Input.ContactName" class="form-control" autocomplete="name" /><span asp-validation-for="Input.ContactName" class="text-danger small"></span></div>
+        <div class="col-md-6"><label asp-for="Input.Email" class="form-label req"></label><input asp-for="Input.Email" class="form-control" autocomplete="email" /><span asp-validation-for="Input.Email" class="text-danger small"></span></div>
+        <div class="col-md-6"><label asp-for="Input.Mobile" class="form-label req"></label><input asp-for="Input.Mobile" class="form-control" placeholder="+968" autocomplete="tel" /><span asp-validation-for="Input.Mobile" class="text-danger small"></span></div>
+        <div class="col-md-6"><label asp-for="Input.Password" class="form-label req"></label><input asp-for="Input.Password" class="form-control" autocomplete="new-password" data-pw-meter="#pwm" /><div class="pw-meter"><div id="pwm"></div></div><span asp-validation-for="Input.Password" class="text-danger small"></span></div>
+        <div class="col-md-6"><label asp-for="Input.ConfirmPassword" class="form-label req"></label><input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span></div>
+        <div class="col-12 help mt-1">At least 10 characters with upper and lower case letters, a number and a symbol.</div>
+        <div class="col-12"><label asp-for="Input.CaptchaAnswer" class="form-label req"></label><div class="input-group"><span class="input-group-text">@Model.CaptchaQuestion</span><input asp-for="Input.CaptchaAnswer" class="form-control" inputmode="numeric" autocomplete="off" /></div><input type="hidden" asp-for="Input.CaptchaToken" /><span asp-validation-for="Input.CaptchaAnswer" class="text-danger small"></span></div>
+        <div class="col-12"><div class="form-check"><input asp-for="Input.AcceptTerms" class="form-check-input" /><label asp-for="Input.AcceptTerms" class="form-check-label">I accept the portal terms of use and privacy notice</label></div><span asp-validation-for="Input.AcceptTerms" class="text-danger small"></span></div>
+    </div>
+    <button class="btn btn-primary w-100 mt-4 py-2" type="submit">Create account</button>
+    <p class="text-center mt-3 mb-0 small">Already registered? <a asp-page="Login">Sign in</a></p>
+</form>

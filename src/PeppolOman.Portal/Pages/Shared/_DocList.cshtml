@@ -1,0 +1,29 @@
+@model IEnumerable<ApplicationDocument>
+@{ var docs = Model.Where(d => d.IsCurrent).OrderBy(d => d.DocumentType).ThenBy(d => d.UploadedAt).ToList(); }
+@if (docs.Count == 0)
+{
+    <div class="empty">No documents uploaded yet.</div>
+}
+else
+{
+    <div class="table-wrap"><table class="table-x">
+        <thead><tr><th>Document</th><th>File</th><th>Size</th><th>Version</th><th>Uploaded</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var d in docs)
+        {
+            <tr>
+                <td>@d.DocumentType.Replace("_", " ")</td>
+                <td><svg class="ic text-muted-x"><use href="#i-file" /></svg> @d.FileName</td>
+                <td class="text-nowrap">@(d.SizeBytes < 1048576 ? $"{d.SizeBytes / 1024.0:0} KB" : $"{d.SizeBytes / 1048576.0:0.0} MB")</td>
+                <td>v@(d.VersionNo)</td>
+                <td class="text-nowrap">@d.UploadedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-light" href="/Files/Get?id=@d.Id&inline=true" data-preview="@d.ContentType" data-name="@d.FileName" data-download="/Files/Get?id=@d.Id" title="Preview"><svg class="ic"><use href="#i-eye" /></svg></a>
+                    <a class="btn btn-sm btn-light" href="/Files/Get?id=@d.Id" title="Download"><svg class="ic"><use href="#i-download" /></svg></a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+}
+<partial name="_PreviewModal" />

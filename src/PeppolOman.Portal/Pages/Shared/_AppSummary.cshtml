@@ -1,0 +1,25 @@
+@model OnboardingApplication
+@{
+    string V(object? o) => o switch { null => "—", string s when string.IsNullOrWhiteSpace(s) => "—", bool b => b ? "Yes" : "No", DateOnly d => d.ToString("dd MMM yyyy"), _ => o.ToString()! };
+    var sections = new (string Title, int Step, (string, object?)[] Rows)[]
+    {
+        ("Legal entity", 1, new (string, object?)[] { ("Legal entity name", Model.LegalEntityName), ("CR number", Model.CrNumber), ("CR expiry date", Model.CrExpiryDate), ("Company type", Model.CompanyType), ("Industry sector", Model.IndustrySector), ("Business activity", Model.BusinessActivity), ("Employees", Model.NumberOfEmployees), ("Website", Model.Website), ("Registered address", Model.RegisteredAddress), ("City / Governorate", $"{Model.City}, {Model.Governorate}"), ("Postal code", Model.PostalCode), ("Country", Model.Country) }),
+        ("VAT", 2, new (string, object?)[] { ("VAT registered", Model.VatRegistered), ("VAT number", Model.VatNumber), ("VAT group member", Model.VatGroupMember), ("VAT group number", Model.VatGroupNumber), ("VAT group name", Model.VatGroupName) }),
+        ("Contacts", 3, new (string, object?)[] { ("Service partner", Model.PartnerCompanyName), ("Partner contact", $"{Model.PartnerContactName} {Model.PartnerEmail} {Model.PartnerPhone}".Trim()), ("Primary contact", $"{Model.PrimaryContactName} ({Model.PrimaryContactDesignation})"), ("Primary email", Model.PrimaryContactEmail), ("Primary mobile", Model.PrimaryContactMobile), ("Telephone", Model.PrimaryContactPhone), ("Technical contact", Model.TechnicalContactName), ("Technical email", Model.TechnicalContactEmail), ("Technical mobile", Model.TechnicalContactMobile) }),
+        ("Peppol & ERP", 4, new (string, object?)[] { ("Participant ID", string.IsNullOrEmpty(Model.ParticipantIdentifier) ? null : $"{Model.ParticipantIdScheme}:{Model.ParticipantIdentifier}"), ("Peppol role", Model.PeppolRole), ("Access point provider", Model.CurrentAccessPointProvider), ("SMP provider", Model.CurrentSmpProvider), ("E-invoicing provider", Model.CurrentEInvoicingProvider), ("ERP system", Model.ErpSystemName), ("ERP vendor", Model.ErpVendor), ("ERP version", Model.ErpVersion) }),
+        ("Readiness & scope", 5, new (string, object?)[] { ("Readiness status", Model.ReadinessStatus), ("Ready for production onboarding", Model.ReadyForProductionOnboarding), ("Target go-live date", Model.TargetGoLiveDate), ("Production environment", Model.ProductionEnvironmentAvailable), ("Document scope", string.Join(", ", Model.DocumentScope)), ("Other document type", Model.OtherDocumentTypeDescription) }),
+        ("Declaration", 7, new (string, object?)[] { ("Authorised signatory", Model.AuthorisedSignatoryName), ("Designation", Model.AuthorisedSignatoryDesignation), ("Declaration accepted", Model.DeclarationAccepted) })
+    };
+    var editable = ViewData["EditLinks"] as bool? == true;
+}
+<div class="row g-3">
+@foreach (var s in sections)
+{
+    <div class="col-xl-6">
+        <div class="card-x h-100">
+            <div class="hd"><h3>@s.Title</h3>@if (editable) { <a href="/Applications/Edit?id=@Model.Id&step=@s.Step" class="small">Edit</a> }</div>
+            <div class="bd"><dl class="kv">@foreach (var (k, v) in s.Rows) { <dt>@k</dt><dd>@V(v)</dd> }</dl></div>
+        </div>
+    </div>
+}
+</div>

@@ -1,0 +1,10 @@
+@page
+@model PeppolOman.Portal.Pages.Account.RegisterConfirmationModel
+@{ ViewData["Title"] = "Verify your email"; }
+<h2>Check your email</h2>
+<p class="text-muted-x">We sent a verification link to <b>@Model.Email</b>. Open it to activate your account, then sign in.</p>
+@if (TempData["DemoLink"] is string link)
+{
+    <div class="demo-box my-3"><b>Demo mode:</b> email delivery is not configured, so here is the verification link.<br /><a href="@link" class="btn btn-sm btn-primary mt-2">Verify my email now</a></div>
+}
+<p class="small mt-4">Didn't get it? <a asp-page="ResendVerification" asp-route-email="@Model.Email">Resend the link</a> · <a asp-page="Login">Back to sign in</a></p>

@@ -1,0 +1,45 @@
+@page
+@model PeppolOman.Portal.Pages.Reports.IndexModel
+@{
+    ViewData["Title"] = "Reports";
+    var qs = Request.QueryString.Value?.TrimStart('?') ?? "";
+    var pages = (int)Math.Ceiling(Model.Total / (double)PeppolOman.Portal.Pages.Reports.IndexModel.PageSize);
+}
+<div class="page-head">
+    <div><h1>Application report</h1><p class="sub">Filter applications and export to Excel or PDF.</p></div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" href="?handler=Excel&@qs"><svg class="ic"><use href="#i-download" /></svg> Excel</a>
+        <a class="btn btn-outline-primary" href="?handler=Pdf&@qs"><svg class="ic"><use href="#i-download" /></svg> PDF</a>
+    </div>
+</div>
+<div class="card-x mb-3"><div class="bd">
+    <form method="get" class="filters">
+        <div><label class="form-label">Application number</label><input asp-for="ApplicationNumber" class="form-control" /></div>
+        <div><label class="form-label">Company name</label><input asp-for="CompanyName" class="form-control" /></div>
+        <div><label class="form-label">CR number</label><input asp-for="CrNumber" class="form-control" /></div>
+        <div><label class="form-label">VAT number</label><input asp-for="VatNumber" class="form-control" /></div>
+        <div><label class="form-label">Participant identifier</label><input asp-for="ParticipantIdentifier" class="form-control" /></div>
+        <div><label class="form-label">Readiness status</label><select asp-for="ReadinessStatus" class="form-select" asp-items="new SelectList(Model.ReadinessOptions)"><option value="">Any</option></select></div>
+        <div><label class="form-label">Approval status</label><select asp-for="ApprovalStatus" class="form-select"><option value="">Any</option>@foreach (var s in Enum.GetNames<ApplicationStatus>()) { <option value="@s">@s</option> }</select></div>
+        <div><label class="form-label">Submitted from</label><input asp-for="SubmittedFrom" type="date" class="form-control" /></div>
+        <div><label class="form-label">Submitted to</label><input asp-for="SubmittedTo" type="date" class="form-control" /></div>
+        <div><label class="form-label">Approved from</label><input asp-for="ApprovedFrom" type="date" class="form-control" /></div>
+        <div><label class="form-label">Approved to</label><input asp-for="ApprovedTo" type="date" class="form-control" /></div>
+        <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Apply</button><a class="btn btn-light" href="/Reports">Reset</a></div>
+    </form>
+</div></div>
+<div class="card-x">
+    <div class="hd"><h2>@Model.Total results</h2></div>
+    @if (Model.Items.Count == 0) { <div class="empty">No applications match these filters.</div> }
+    else
+    {
+        <div class="table-wrap"><table class="table-x">
+            <thead><tr>@foreach (var h in PeppolOman.Portal.Pages.Reports.IndexModel.Headers) { <th>@h</th> }</tr></thead>
+            <tbody>@foreach (var a in Model.Items) { var r = PeppolOman.Portal.Pages.Reports.IndexModel.Row(a); <tr><td class="fw-semibold text-nowrap"><a href="/Review/Detail/@a.Id">@r[0]</a></td>@for (var i = 1; i < r.Length; i++) { <td class="small">@(i == 7 ? Html.Raw($"<span class=\"st st-{r[i]}\">{r[i]}</span>") : r[i])</td> }</tr> }</tbody>
+        </table></div>
+        @if (pages > 1)
+        {
+            <div class="p-3"><ul class="pagination pagination-sm m-0">@for (var i = 1; i <= Math.Min(pages, 50); i++) { <li class="page-item @(i == Model.PageNo ? "active" : "")"><a class="page-link" href="?@(System.Text.RegularExpressions.Regex.Replace(qs, @"&?p=\d+", ""))&p=@i">@i</a></li> }</ul></div>
+        }
+    }
+</div>

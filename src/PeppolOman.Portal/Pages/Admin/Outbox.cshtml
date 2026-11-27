@@ -1,0 +1,14 @@
+@page
+@model PeppolOman.Portal.Pages.Admin.OutboxModel
+@{ ViewData["Title"] = "Email outbox"; }
+<div class="page-head"><div><h1>Email outbox</h1><p class="sub">Every notification the portal generates. "Logged" means SMTP is not configured yet.</p></div></div>
+<div class="row g-3">
+    <div class="@(Model.Current != null ? "col-lg-6" : "col-12")"><div class="card-x"><div class="table-wrap"><table class="table-x">
+        <thead><tr><th>When</th><th>To</th><th>Subject</th><th>Status</th></tr></thead>
+        <tbody>@foreach (var m in Model.Items) { <tr><td class="small text-nowrap">@m.CreatedAt.ToLocalTime().ToString("dd MMM HH:mm")</td><td class="small">@m.To</td><td><a href="?id=@m.Id">@m.Subject</a></td><td><span class="badge @(m.Status == "Sent" ? "text-bg-success" : m.Status == "Failed" ? "text-bg-danger" : "text-bg-light")" title="@m.Error">@m.Status</span></td></tr> }</tbody>
+    </table></div></div></div>
+    @if (Model.Current != null)
+    {
+        <div class="col-lg-6"><div class="card-x"><div class="hd"><h3>@Model.Current.Subject</h3></div><div class="bd"><div class="small text-muted-x mb-2">To: @Model.Current.To</div><iframe sandbox class="w-100 border rounded" style="height:420px" srcdoc="@Model.Current.Body"></iframe></div></div></div>
+    }
+</div>

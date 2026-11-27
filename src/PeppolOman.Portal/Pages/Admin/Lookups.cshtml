@@ -1,0 +1,24 @@
+@page
+@model PeppolOman.Portal.Pages.Admin.LookupsModel
+@{ ViewData["Title"] = "Master data"; }
+<div class="page-head"><div><h1>Master data</h1><p class="sub">Configure dropdown values used across the portal without code changes.</p></div></div>
+<div class="row g-3">
+    <div class="col-lg-3"><div class="card-x"><div class="bd p-2"><div class="list-group list-group-flush">
+        @foreach (var c in LookupService.Categories) { <a href="?Category=@c" class="list-group-item list-group-item-action @(c == Model.Category ? "active" : "")">@System.Text.RegularExpressions.Regex.Replace(c, "([a-z])([A-Z])", "$1 $2")</a> }
+    </div></div></div></div>
+    <div class="col-lg-9"><div class="card-x">
+        <div class="hd"><h2>@System.Text.RegularExpressions.Regex.Replace(Model.Category, "([a-z])([A-Z])", "$1 $2")</h2></div>
+        <div class="bd border-bottom"><form method="post" asp-page-handler="Add" asp-route-Category="@Model.Category" class="d-flex gap-2"><input name="value" class="form-control" placeholder="New value" required /><button class="btn btn-primary text-nowrap">Add value</button></form></div>
+        <div class="table-wrap"><table class="table-x"><thead><tr><th>Value</th><th style="width:110px">Order</th><th style="width:90px">Active</th><th style="width:90px"></th></tr></thead><tbody>
+        @foreach (var l in Model.Items)
+        {
+            <tr><td colspan="4" class="p-0"><form method="post" asp-page-handler="Update" asp-route-Category="@Model.Category" class="d-flex align-items-center gap-2 px-3 py-2">
+                <input type="hidden" name="id" value="@l.Id" />
+                <input name="value" value="@l.Value" class="form-control form-control-sm" />
+                <input name="sortOrder" value="@l.SortOrder" type="number" class="form-control form-control-sm" style="width:90px" />
+                <div class="form-check" style="width:70px"><input type="checkbox" name="isActive" value="true" class="form-check-input" checked="@l.IsActive" /></div>
+                <button class="btn btn-sm btn-light">Save</button></form></td></tr>
+        }
+        </tbody></table></div>
+    </div></div>
+</div>

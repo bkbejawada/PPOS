@@ -1,0 +1,11 @@
+@page
+@model PeppolOman.Portal.Pages.Account.ResendVerificationModel
+@{ ViewData["Title"] = "Resend verification"; }
+<h2>Resend verification email</h2>
+<form method="post" class="mt-3">
+    <label asp-for="Email" class="form-label req"></label>
+    <input asp-for="Email" class="form-control" />
+    <span asp-validation-for="Email" class="text-danger small"></span>
+    <button class="btn btn-primary w-100 mt-3" type="submit">Send link</button>
+</form>
+<p class="small mt-3"><a asp-page="Login">Back to sign in</a></p>

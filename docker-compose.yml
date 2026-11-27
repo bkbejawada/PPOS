@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: peppol_oman
+      POSTGRES_USER: peppol
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me}
+    volumes: [ "pgdata:/var/lib/postgresql/data" ]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U peppol -d peppol_oman"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  portal:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    ports: [ "8080:8080" ]
+    environment:
+      ConnectionStrings__Default: Host=db;Database=peppol_oman;Username=peppol;Password=${DB_PASSWORD:-change-me}
+      Portal__BaseUrl: ${PORTAL_BASE_URL:-http://localhost:8080}
+      Portal__DemoMode: ${DEMO_MODE:-true}
+      Seed__AdminEmail: ${ADMIN_EMAIL:-admin@peppol.om}
+      Seed__AdminPassword: ${ADMIN_PASSWORD:-Admin@12345!}
+      Seed__DemoUsers: ${DEMO_USERS:-true}
+      Storage__Local__Root: /data/documents
+    volumes: [ "portaldata:/data" ]
+    restart: unless-stopped
+
+  # Optional virus scanning. Start with: docker compose --profile av up -d
+  # then set Security.ClamAv.Host = clamav in Admin > Settings.
+  clamav:
+    image: clamav/clamav:stable
+    profiles: [ "av" ]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  portaldata:

@@ -1,0 +1,10 @@
+@model ApplicationStatus
+@{
+    var label = Model switch
+    {
+        ApplicationStatus.PendingApproval => "Pending approval",
+        ApplicationStatus.ReturnedForClarification => "Clarification required",
+        _ => Model.ToString()
+    };
+}
+<span class="st st-@Model">@label</span>
