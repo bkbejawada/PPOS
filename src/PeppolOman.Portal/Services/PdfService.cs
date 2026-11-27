@@ -9,10 +9,10 @@ namespace PeppolOman.Portal.Services;
 /// <summary>PDF documents (onboarding package, report export) and Excel export.</summary>
 public class PdfService
 {
-    private const string Brand = "#0B5CAD";
 
-    public byte[] OnboardingPackage(OnboardingApplication a, string approvedBy)
+    public byte[] OnboardingPackage(OnboardingApplication a, string approvedBy, Brand brand)
     {
+        var Brand = brand.Primary;
         var rows = new (string Section, (string, string?)[] Fields)[]
         {
             ("Legal entity", new (string, string?)[] {
@@ -39,7 +39,7 @@ public class PdfService
             p.Size(PageSizes.A4); p.Margin(36); p.DefaultTextStyle(t => t.FontSize(10));
             p.Header().Column(col =>
             {
-                col.Item().Text("Peppol Oman Participant Onboarding").FontSize(18).Bold().FontColor(Brand);
+                col.Item().Row(r => { r.RelativeItem().Text(brand.Product).FontSize(18).Bold().FontColor(Brand); r.AutoItem().AlignRight().Text(brand.Company).FontSize(14).Bold().FontColor(brand.Accent); });
                 col.Item().Text($"Onboarding package · {a.ApplicationNumber}").FontSize(12);
                 col.Item().PaddingTop(6).LineHorizontal(1).LineColor(Brand);
             });
@@ -68,19 +68,20 @@ public class PdfService
                     col.Item().Text($"• {d.DocumentType}: {d.FileName} (v{d.VersionNo}, SHA-256 {d.Sha256[..12]}…)");
                 col.Item().PaddingTop(16).Text("Next steps: the participant identifier will be registered on the Peppol SMP/SML and published to the Peppol Directory by the onboarding operations team.").Italic();
             });
-            p.Footer().AlignCenter().Text(t => { t.Span("Generated "); t.Span(DateTime.UtcNow.ToString("dd MMM yyyy HH:mm 'UTC'")); t.Span(" · Page "); t.CurrentPageNumber(); });
+            p.Footer().AlignCenter().Text(t => { t.Span(brand.Footer + " · Generated "); t.Span(DateTime.UtcNow.ToString("dd MMM yyyy HH:mm 'UTC'")); t.Span(" · Page "); t.CurrentPageNumber(); });
         })).GeneratePdf();
     }
 
-    public byte[] ReportPdf(string title, string filterSummary, string[] headers, IEnumerable<string?[]> data)
+    public byte[] ReportPdf(string title, string filterSummary, string[] headers, IEnumerable<string?[]> data, Brand brand)
     {
+        var Brand = brand.Primary;
         var rows = data.ToList();
         return Document.Create(c => c.Page(p =>
         {
             p.Size(PageSizes.A4.Landscape()); p.Margin(24); p.DefaultTextStyle(t => t.FontSize(8));
             p.Header().Column(col =>
             {
-                col.Item().Text(title).FontSize(14).Bold().FontColor(Brand);
+                col.Item().Row(r => { r.RelativeItem().Text(title).FontSize(14).Bold().FontColor(Brand); r.AutoItem().Text(brand.Company).FontSize(12).Bold().FontColor(brand.Accent); });
                 col.Item().Text($"{filterSummary} · {rows.Count} records · {DateTime.UtcNow:dd MMM yyyy HH:mm} UTC").FontSize(8).FontColor("#666666");
             });
             p.Content().PaddingTop(8).Table(t =>
@@ -94,7 +95,7 @@ public class PdfService
                     foreach (var v in r) t.Cell().Background(bg).Padding(3).Text(v ?? "");
                 }
             });
-            p.Footer().AlignRight().Text(t => { t.Span("Page "); t.CurrentPageNumber(); t.Span(" of "); t.TotalPages(); });
+            p.Footer().AlignRight().Text(t => { t.Span(brand.Footer + " · Page "); t.CurrentPageNumber(); t.Span(" of "); t.TotalPages(); });
         })).GeneratePdf();
     }
 

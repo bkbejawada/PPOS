@@ -90,6 +90,7 @@ builder.Services.AddHttpClient();
 builder.Services.AddHttpClient("graph", c => c.Timeout = TimeSpan.FromMinutes(5));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SettingsService>();
+builder.Services.AddScoped<BrandingService>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<LookupService>();

@@ -263,6 +263,14 @@ public class SettingsModel : PageModel
 
     public static readonly (string Group, (string Key, string Label, string? Help)[] Fields)[] Groups =
     {
+        ("Branding", new (string, string, string?)[] {
+            (BrandingService.Company, "Company name", "Shown in the header, sign-in page, PDFs and emails."),
+            (BrandingService.Product, "Product name", null),
+            (BrandingService.Tagline, "Tagline", null),
+            (BrandingService.Primary, "Primary colour (hex)", "e.g. #0E2A47 — header, buttons, links"),
+            (BrandingService.PrimaryDark, "Dark primary colour (hex)", "Top bar and hover states"),
+            (BrandingService.Accent, "Accent colour (hex)", "Highlights and logo mark"),
+            (BrandingService.Footer, "Footer text", null) }),
         ("General", new (string, string, string?)[] {
             (SettingKeys.PortalName, "Portal name", null),
             (SettingKeys.PortalBaseUrl, "Public base URL", "Used in email links, e.g. https://onboarding.peppol.om"),
@@ -319,6 +327,19 @@ public class SettingsModel : PageModel
             }
         if (changed.Count > 0) await _audit.LogAsync("Admin.SettingsChanged", "Settings", null, null, changed);
         TempData["Success"] = changed.Count == 0 ? "No changes." : $"Saved {changed.Count} setting(s).";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostLogoAsync(IFormFile? logo, bool remove)
+    {
+        if (remove) { await _settings.SetAsync(BrandingService.Logo, null); await _audit.LogAsync("Admin.LogoRemoved"); TempData["Success"] = "Logo removed."; return RedirectToPage(); }
+        var types = new Dictionary<string, string> { [".png"] = "image/png", [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".svg"] = "image/svg+xml", [".webp"] = "image/webp" };
+        var ext = Path.GetExtension(logo?.FileName ?? "").ToLowerInvariant();
+        if (logo == null || !types.ContainsKey(ext) || logo.Length > 512 * 1024) { TempData["Error"] = "Upload a PNG, JPG, SVG or WEBP logo up to 512 KB."; return RedirectToPage(); }
+        using var ms = new MemoryStream(); await logo.CopyToAsync(ms);
+        await _settings.SetAsync(BrandingService.Logo, $"data:{types[ext]};base64,{Convert.ToBase64String(ms.ToArray())}");
+        await _audit.LogAsync("Admin.LogoUpdated", "Settings", null, null, new { logo.FileName, logo.Length });
+        TempData["Success"] = "Logo updated.";
         return RedirectToPage();
     }
 

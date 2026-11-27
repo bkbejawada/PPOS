@@ -18,10 +18,11 @@ public class WorkflowService
     private readonly UserManager<ApplicationUser> _users;
     private readonly DocumentService _docs;
     private readonly PdfService _pdf;
+    private readonly BrandingService _branding;
 
     public WorkflowService(AppDbContext db, AuditService audit, EmailService email, SettingsService settings,
-        UserManager<ApplicationUser> users, DocumentService docs, PdfService pdf)
-    { _db = db; _audit = audit; _email = email; _settings = settings; _users = users; _docs = docs; _pdf = pdf; }
+        UserManager<ApplicationUser> users, DocumentService docs, PdfService pdf, BrandingService branding)
+    { _branding = branding; _db = db; _audit = audit; _email = email; _settings = settings; _users = users; _docs = docs; _pdf = pdf; }
 
     private static readonly Dictionary<ApplicationStatus, ApplicationStatus[]> Allowed = new()
     {
@@ -103,7 +104,7 @@ public class WorkflowService
         Transition(a, ApplicationStatus.Approved, actor, comments ?? "Approved", "Production Approval");
         await _db.SaveChangesAsync();
 
-        var package = _pdf.OnboardingPackage(a, actor.FullName);
+        var package = _pdf.OnboardingPackage(a, actor.FullName, await _branding.GetAsync());
         await _docs.StoreGeneratedAsync(a, "OnboardingPackage", $"{a.ApplicationNumber}_Onboarding_Package.pdf", package, "application/pdf", actor.Id);
         await _docs.SyncMetadataAsync(a);
 

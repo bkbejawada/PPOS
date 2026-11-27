@@ -1,4 +1,4 @@
-# Peppol Oman Participant Onboarding Portal (PPOS)
+# Peppol Oman Participant Onboarding Portal (PPOS) · Advintek
 
 A web application for organisations in Oman to register as Peppol participants: self-registration, a guided onboarding application, document collection, approval workflow, notifications, reporting and an immutable audit trail.
 
@@ -42,6 +42,10 @@ Participants self-register at `/Account/Register`. Set `Seed:AdminEmail` and `Se
 **Demo mode** (`Portal:DemoMode=true`) shows the email-verification and password-reset links on screen when SMTP isn't configured yet. Turn it off in production.
 
 ---
+
+## Branding
+
+The portal uses the Advintek look from the Oman eInvoice Gap Analysis tool: the Advintek logo, a blue `#185EA9` to green `#9ECC46` gradient, Roboto, and white rounded cards with a white sidebar and top bar. Everything can be white-labelled in *Admin › Settings & branding* without code changes: company name, product name, tagline, primary, dark and accent colours, footer text and logo upload. These also appear on generated PDFs and in the email sign-off.
 
 ## What's included
 

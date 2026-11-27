@@ -1,6 +1,8 @@
 ﻿@using System.Security.Claims
 @using PeppolOman.Portal.Domain
+@inject PeppolOman.Portal.Services.BrandingService Branding
 @{
+    var brand = await Branding.GetAsync();
     var path = Context.Request.Path.Value ?? "/";
     string Act(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "active" : "";
     var name = User.FindFirstValue("full_name") ?? User.Identity?.Name ?? "";
@@ -11,23 +13,22 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] · Peppol Oman Onboarding</title>
+    <title>@ViewData["Title"] · @brand.Company</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>@Html.Raw(brand.CssVariables)</style>
+    <link rel="icon" href="@brand.FaviconSrc" />
 </head>
 <body>
 <partial name="_Icons" />
-<header class="topbar">
-    <button class="menu-toggle" type="button" onclick="document.body.classList.toggle('nav-open')" aria-label="Toggle navigation"><svg class="ic"><use href="#i-menu" /></svg></button>
-    <a class="brand" href="/"><span class="brand-mark">POM</span><span>Peppol Oman Onboarding</span></a>
-    <div class="user">
-        <span class="avatar" title="@name">@initials</span>
-        <span class="name">@name</span>
-        <form method="post" asp-page="/Account/Logout" class="m-0"><button class="btn btn-link btn-sm" type="submit">Sign out</button></form>
-    </div>
-</header>
 <div class="shell">
     <nav class="sidebar" aria-label="Main">
+        <a class="side-logo" href="/">
+            <img src="@brand.LogoSrc" alt="@brand.Company" />
+            <div class="prod">@brand.ProductParts.Head<span>@brand.ProductParts.Tail</span></div>
+            <div class="tag">@brand.Tagline</div>
+        </a>
+        <div class="side-nav">
         @if (User.IsInRole(Roles.Participant))
         {
             <div class="section">Participant</div>
@@ -49,21 +50,35 @@
             <a class="@Act("/Admin/Documents")" href="/Admin/Documents"><svg class="ic"><use href="#i-file" /></svg>Required documents</a>
             <a class="@Act("/Admin/Templates")" href="/Admin/Templates"><svg class="ic"><use href="#i-mail" /></svg>Email templates</a>
             <a class="@Act("/Admin/Outbox")" href="/Admin/Outbox"><svg class="ic"><use href="#i-send" /></svg>Email outbox</a>
-            <a class="@Act("/Admin/Settings")" href="/Admin/Settings"><svg class="ic"><use href="#i-cog" /></svg>Settings &amp; storage</a>
+            <a class="@Act("/Admin/Settings")" href="/Admin/Settings"><svg class="ic"><use href="#i-cog" /></svg>Settings &amp; branding</a>
             <a class="@Act("/Admin/Audit")" href="/Admin/Audit"><svg class="ic"><use href="#i-shield" /></svg>Audit log</a>
         }
+        </div>
+        <div class="side-foot">
+            <form method="post" asp-page="/Account/Logout" class="m-0"><button class="side-exit" type="submit"><svg class="ic"><use href="#i-exit" /></svg>Sign out</button></form>
+            <div class="foot">@brand.Footer</div>
+        </div>
     </nav>
-    <main class="main" role="main">
-        @if (TempData["Success"] is string ok)
-        {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">@ok<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
-        }
-        @if (TempData["Error"] is string err)
-        {
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">@err<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
-        }
-        @RenderBody()
-    </main>
+    <div class="content">
+        <header class="topbar">
+            <button class="menu-toggle" type="button" onclick="document.body.classList.toggle('nav-open')" aria-label="Toggle navigation"><svg class="ic"><use href="#i-menu" /></svg></button>
+            <div class="hello">Welcome, <span>@(name.Split(' ').FirstOrDefault())</span></div>
+            <span class="chip"><span class="flag"></span>OM</span>
+            <span class="chip d-none d-md-inline-flex">@(User.IsInRole(Roles.Admin) ? "Administrator" : User.IsInRole(Roles.Approver) ? "Approver" : "Participant")</span>
+            <span class="avatar" title="@name">@initials</span>
+        </header>
+        <main class="main" role="main">
+            @if (TempData["Success"] is string ok)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">@ok<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+            }
+            @if (TempData["Error"] is string err)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">@err<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+            }
+            @RenderBody()
+        </main>
+    </div>
 </div>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>

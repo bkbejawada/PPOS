@@ -13,7 +13,8 @@ public class IndexModel : PageModel
     private readonly PdfService _pdf;
     private readonly LookupService _lookups;
     private readonly AuditService _audit;
-    public IndexModel(AppDbContext db, PdfService pdf, LookupService lookups, AuditService audit) { _db = db; _pdf = pdf; _lookups = lookups; _audit = audit; }
+    private readonly BrandingService _branding;
+    public IndexModel(AppDbContext db, PdfService pdf, LookupService lookups, AuditService audit, BrandingService branding) { _branding = branding; _db = db; _pdf = pdf; _lookups = lookups; _audit = audit; }
 
     [BindProperty(SupportsGet = true)] public string? ApplicationNumber { get; set; }
     [BindProperty(SupportsGet = true)] public string? CompanyName { get; set; }
@@ -88,6 +89,6 @@ public class IndexModel : PageModel
     {
         var rows = (await Query().Take(5000).ToListAsync()).Select(Row);
         await _audit.LogAsync("Report.Exported", "Report", "Applications", null, new { Format = "PDF", Filters = FilterSummary() });
-        return File(_pdf.ReportPdf("Peppol Oman onboarding applications", FilterSummary(), Headers, rows), "application/pdf", $"peppol-applications-{DateTime.UtcNow:yyyyMMdd-HHmm}.pdf");
+        return File(_pdf.ReportPdf("Peppol Oman onboarding applications", FilterSummary(), Headers, rows, await _branding.GetAsync()), "application/pdf", $"peppol-applications-{DateTime.UtcNow:yyyyMMdd-HHmm}.pdf");
     }
 }

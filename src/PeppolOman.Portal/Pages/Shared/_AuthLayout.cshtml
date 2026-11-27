@@ -1,35 +1,28 @@
+@inject PeppolOman.Portal.Services.BrandingService Branding
+@{ var brand = await Branding.GetAsync(); }
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] · Peppol Oman Onboarding</title>
+    <title>@ViewData["Title"] · @brand.Company</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>@Html.Raw(brand.CssVariables)</style>
+    <link rel="icon" href="@brand.FaviconSrc" />
 </head>
-<body>
+<body class="auth-body">
 <partial name="_Icons" />
 <div class="auth-wrap">
-    <section class="auth-hero">
-        <div class="d-flex align-items-center gap-2 fw-semibold"><span class="brand-mark" style="width:34px;height:34px;border-radius:8px;background:#fff;color:#08457f;display:grid;place-items:center;font-weight:800;font-size:.8rem">POM</span> Peppol Oman</div>
-        <div>
-            <h1>Join the Peppol Oman e-invoicing network</h1>
-            <p>Register your organisation, complete a guided onboarding application and track approval in one place.</p>
-            <ul class="mt-4">
-                <li><svg class="ic"><use href="#i-check" /></svg>Guided application, save and resume any time</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Secure document upload with instant validation</li>
-                <li><svg class="ic"><use href="#i-check" /></svg>Real-time status tracking and email updates</li>
-            </ul>
-        </div>
-        <small style="color:#b9d2ee">© @DateTime.UtcNow.Year Peppol Oman Onboarding Programme</small>
-    </section>
-    <section class="auth-panel">
-        <div class="auth-card">
-            @if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
-            @if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
-            @RenderBody()
-        </div>
-    </section>
+    <div class="lcard @(ViewData["Wide"] is true ? "wide" : "")">
+        <div class="llogo"><img src="@brand.LogoSrc" alt="@brand.Company" /></div>
+        <div class="prod">@brand.ProductParts.Head<span>@brand.ProductParts.Tail</span></div>
+        <div class="tag">@brand.Tagline · Peppol Oman</div>
+        @if (TempData["Success"] is string ok) { <div class="alert alert-success py-2">@ok</div> }
+        @if (TempData["Error"] is string err) { <div class="alert alert-danger py-2">@err</div> }
+        @RenderBody()
+    </div>
+    <div class="auth-foot">© @DateTime.UtcNow.Year @brand.Footer</div>
 </div>
 <script src="~/js/site.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)

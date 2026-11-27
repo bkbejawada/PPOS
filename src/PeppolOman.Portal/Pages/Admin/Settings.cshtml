@@ -3,6 +3,13 @@
 @{ ViewData["Title"] = "Settings & storage"; }
 <div class="page-head"><div><h1>Settings &amp; storage</h1><p class="sub">Configure storage, email, workflow and validation without code changes.</p></div>
     <form method="post" asp-page-handler="TestSharePoint"><button class="btn btn-outline-primary">Test SharePoint connection</button></form></div>
+@inject BrandingService Branding
+@{ var brand = await Branding.GetAsync(); }
+<div class="card-x mb-3"><div class="hd"><h2>Logo</h2></div><div class="bd d-flex align-items-center gap-3 flex-wrap">
+    <div class="border rounded p-2 bg-white" style="min-width:140px;text-align:center">@if (brand.LogoData != null) { <img src="@brand.LogoData" alt="logo" style="max-height:48px;max-width:180px" /> } else { <span class="brand-mark lg mx-auto">@brand.Initials</span> }</div>
+    <form method="post" enctype="multipart/form-data" asp-page-handler="Logo" class="d-flex gap-2 flex-wrap"><input type="file" name="logo" accept=".png,.jpg,.jpeg,.svg,.webp" class="form-control" style="max-width:280px" /><button class="btn btn-primary">Upload logo</button>@if (brand.LogoData != null) { <button class="btn btn-light" name="remove" value="true">Remove</button> }</form>
+    <div class="help w-100">PNG, SVG, JPG or WEBP, up to 512 KB. Used in the header, sign-in page and browser tab.</div>
+</div></div>
 <form method="post">
     @foreach (var (group, fields) in PeppolOman.Portal.Pages.Admin.SettingsModel.Groups)
     {

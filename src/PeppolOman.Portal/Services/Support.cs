@@ -122,7 +122,7 @@ public static class Seeder
 
         if (!await db.EmailTemplates.AnyAsync())
         {
-            const string sig = "<p>Regards,<br/>Peppol Oman Onboarding Team</p>";
+            const string sig = "<p>Regards,<br/>Advintek Peppol Onboarding Team</p>";
             db.EmailTemplates.AddRange(
                 new EmailTemplate { Key = EmailTemplateKeys.RegistrationVerification, Name = "Registration verification", Subject = "Verify your email for the Peppol Oman Onboarding Portal", Body = "<p>Dear {{FullName}},</p><p>Thank you for registering {{CompanyName}}. Please verify your email address to activate your account:</p><p>{{VerificationLink}}</p><p>This link expires in 24 hours.</p>" + sig },
                 new EmailTemplate { Key = EmailTemplateKeys.PasswordReset, Name = "Password reset", Subject = "Reset your Peppol Oman portal password", Body = "<p>Dear {{FullName}},</p><p>We received a request to reset your password. Use the link below to choose a new one:</p><p>{{ResetLink}}</p><p>If you did not request this, you can ignore this email.</p>" + sig },
@@ -140,6 +140,13 @@ public static class Seeder
         await Default(SettingKeys.PortalName, "Peppol Oman Participant Onboarding Portal");
         await Default(SettingKeys.PortalBaseUrl, cfg["Portal:BaseUrl"] ?? "http://localhost:8080");
         await Default(SettingKeys.DemoMode, cfg["Portal:DemoMode"] ?? "true");
+        await Default(BrandingService.Company, "Advintek");
+        await Default(BrandingService.Product, "Peppol Participant Onboarding");
+        await Default(BrandingService.Tagline, "OTA Approved Accredited Service Provider");
+        await Default(BrandingService.Primary, "#185EA9");
+        await Default(BrandingService.PrimaryDark, "#0F2A4A");
+        await Default(BrandingService.Accent, "#9ECC46");
+        await Default(BrandingService.Footer, "Advintek · Oman e-Invoicing and Peppol services");
         await Default(SettingKeys.SlaDays, "5");
         await Default(SettingKeys.StorageProvider, "Local");
         await Default(SettingKeys.StorageRootFolder, "Peppol Oman Participants");
